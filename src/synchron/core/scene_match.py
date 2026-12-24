@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from synchron.core.ffmpeg_utils import run_streaming
+from synchron.core.ffmpeg_utils import FFmpegError, run_streaming
 from synchron.models import STANDARD_FPS
 
 log = logging.getLogger(__name__)
@@ -77,10 +77,10 @@ class SceneMatch:
 
 # ---------------------------------------------------------------- pictures
 def read_pictures(ffmpeg: str, path: str, on_seconds: Callable[[float], None] = lambda s: None,
-                  cancelled: Callable[[], bool] = lambda: False) -> np.ndarray:
+                  cancelled: Callable[[], bool] = lambda: False, codec: str = "") -> np.ndarray:
     """(n, _H, _W) grey pictures; picture k is what the file shows at k / FPS seconds."""
     # the loop filter only smooths details that are far too small to see here: 20% faster without it
-    cmd = [ffmpeg, "-hide_banner", "-v", "error", "-skip_loop_filter", "all", "-i", path,
+    cmd = ["-skip_loop_filter", "all", "-i", path,
            "-map", "0:V:0", "-an", "-sn", "-dn",
            "-vf", f"fps={FPS}:start_time=0,scale={_W}:{_H}:flags=area,format=gray", "-f", "rawvideo", "-"]
     size = _W * _H
@@ -90,7 +90,15 @@ def read_pictures(ffmpeg: str, path: str, on_seconds: Callable[[float], None] = 
         data.extend(chunk)
         on_seconds(len(data) / size / FPS)
 
-    run_streaming(cmd, add, cancelled)
+    start = [ffmpeg, "-hide_banner", "-v", "error"]
+    try:        # HEVC is faster on the graphics card, H.264 on the processor (7 times, on an Apple M4)
+        run_streaming([*start, *(["-hwaccel", "auto"] if codec == "hevc" else []), *cmd], add, cancelled)
+    except FFmpegError as exc:
+        if codec != "hevc" or cancelled() or str(exc) == "stopped":
+            raise
+        log.info("Reading on the processor instead: %s", exc)
+        data.clear()
+        run_streaming([*start, *cmd], add, cancelled)
     n = len(data) // size
     return np.frombuffer(bytes(data[:n * size]), np.uint8).reshape(n, _H, _W)
 
@@ -364,11 +372,13 @@ def fps_pair(tempo: float, video_fps: float) -> tuple[float, float] | None:
 
 def compare_scenes(ffmpeg: str, video_path: str, dub_path: str, video_s: float, dub_s: float,
                    dub_delay: float = 0.0, on_progress: Callable[[float], None] = lambda f: None,
-                   cancelled: Callable[[], bool] = lambda: False) -> SceneMatch:
-    """Read both videos and compare them; ``on_progress`` gets 0..1."""
+                   cancelled: Callable[[], bool] = lambda: False, codecs: tuple[str, str] = ("", "")) -> SceneMatch:
+    """Read both videos and compare them; ``on_progress`` gets 0..1. ``codecs``: of the two videos."""
     total = max(1.0, video_s + dub_s)
     reading = 0.9                                        # share of the time spent on reading
-    v = features(read_pictures(ffmpeg, video_path, lambda s: on_progress(min(1.0, s / total) * reading), cancelled))
+    v = features(read_pictures(ffmpeg, video_path, lambda s: on_progress(min(1.0, s / total) * reading), cancelled,
+                               codecs[0]))
     d = features(read_pictures(ffmpeg, dub_path,
-                               lambda s: on_progress(min(1.0, (video_s + s) / total) * reading), cancelled))
+                               lambda s: on_progress(min(1.0, (video_s + s) / total) * reading), cancelled,
+                               codecs[1]))
     return match_features(v, d, dub_delay, lambda f: on_progress(reading + f * (1 - reading)), cancelled)
