@@ -214,7 +214,8 @@ class DubStream(QThread):
     def run(self) -> None:
         first = max(0.0, self.begin)
         pick = (f"select='gte(t,{first - 0.1:.3f})',fps={_FPS}:start_time={first:.3f},"
-                f"scale='min(960,iw*sar)':-2,setsar=1,{_HDR if self._hdr else ''}format=rgb24")         # 10-bit video: else 16-bit pictures
+                f"scale='min(960,iw*sar)':-2,setsar=1,{_HDR if self._hdr else ''}"
+                "format=rgb24")         # 10-bit video: else 16-bit pictures
         try:
             run_streaming([self._ffmpeg, "-hide_banner", "-v", "error", "-noaccurate_seek",
                            *(["-hwaccel", "auto"] if IS_MAC else []),      # on Windows it slows the video down

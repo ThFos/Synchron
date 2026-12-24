@@ -233,13 +233,15 @@ CHANGELOG = [
         ("Εικόνα της μεταγλώττισης: ανοίγει πιο γρήγορα, και στο Mac κουράζει λιγότερο τον επεξεργαστή.",
          "The dub's video: opens faster, and on the Mac it is less work for the processor."),
         ("Η <b>Σύγκριση σκηνών</b> διαβάζει κάθε βίντεο με τον επεξεργαστή ή την κάρτα γραφικών, ό,τι είναι πιο "
-         "γρήγορο. Αλλάζει από το μενού Προβολή.",
+         "γρήγορο. Αλλάζει από το μενού Επεξεργασία.",
          "<b>Compare scenes</b> reads each video with the processor or the graphics card, whichever is faster. It can be "
-         "changed in the View menu."),
+         "changed in the Edit menu."),
         ("Δίπλα στα κουμπιά ήχου δυναμώνεις ή χαμηλώνεις το βίντεο και τη μεταγλώττιση: φαίνεται και στην κυματομορφή. "
          "Η εξαγωγή δεν αλλάζει.",
          "Next to the sound buttons you make the video or the dub louder or quieter: the waveform shows it too. The "
          "export doesn't change."),
+        ("<b>Ταχύτητα</b>: τα βελάκια αλλάζουν 0.0001, με Shift 0.001.",
+         "<b>Speed</b>: the arrows change it by 0.0001, with Shift by 0.001."),
     ]),
     ("2.3.0", [
         ("Μεταγλώττιση <b>από βίντεο με πολλά κομμάτια ήχου</b>: διαλέγεις ποιο είναι η μεταγλώττιση (αρχικά αυτό στη "
