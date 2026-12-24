@@ -1373,8 +1373,7 @@ class MainWindow(QMainWindow):
             return
         w = SceneMatchWorker(self.tools.ffmpeg, self.profile.video_path, self.profile.audio_path,
                              self.video_info.duration, self.dub_info.duration,
-                             (self.dub_detail or {}).get("delay") or 0.0,
-                             (self.video_info.video_codec, self.dub_info.video_codec))
+                             (self.dub_detail or {}).get("delay") or 0.0)
         self.scene_box.watch(w)
         self._start_worker(w)
 

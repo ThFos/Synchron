@@ -232,9 +232,14 @@ CHANGELOG = [
          "The waveforms take much less <b>memory</b>, above all for long films."),
         ("Εικόνα της μεταγλώττισης: ανοίγει πιο γρήγορα, και στο Mac κουράζει λιγότερο τον επεξεργαστή.",
          "The dub's video: opens faster, and on the Mac it is less work for the processor."),
-        ("Στο Mac η <b>Σύγκριση σκηνών</b> διαβάζει τα βίντεο HEVC με την κάρτα γραφικών: κουράζει πολύ λιγότερο τον "
-         "επεξεργαστή.",
-         "On the Mac <b>Compare scenes</b> reads HEVC videos on the graphics card: much less work for the processor."),
+        ("Η <b>Σύγκριση σκηνών</b> διαβάζει κάθε βίντεο με τον επεξεργαστή ή την κάρτα γραφικών, ό,τι είναι πιο "
+         "γρήγορο. Αλλάζει από το μενού Προβολή.",
+         "<b>Compare scenes</b> reads each video with the processor or the graphics card, whichever is faster. It can be "
+         "changed in the View menu."),
+        ("Δίπλα στα κουμπιά ήχου δυναμώνεις ή χαμηλώνεις το βίντεο και τη μεταγλώττιση: φαίνεται και στην κυματομορφή. "
+         "Η εξαγωγή δεν αλλάζει.",
+         "Next to the sound buttons you make the video or the dub louder or quieter: the waveform shows it too. The "
+         "export doesn't change."),
     ]),
     ("2.3.0", [
         ("Μεταγλώττιση <b>από βίντεο με πολλά κομμάτια ήχου</b>: διαλέγεις ποιο είναι η μεταγλώττιση (αρχικά αυτό στη "

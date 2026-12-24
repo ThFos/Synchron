@@ -164,25 +164,6 @@ def test_real_files(tmp_path):
         sm.read_pictures("ffmpeg", str(tmp_path / "missing.mp4"))
 
 
-def test_only_hevc_on_a_mac_is_read_on_the_graphics_card_and_again_without_it_if_it_fails(monkeypatch):
-    commands = []
-    monkeypatch.setattr(sm.sys, "platform", "darwin")
-
-    def run(cmd, on_data, cancelled):
-        commands.append("-hwaccel" in cmd)
-        if commands[-1]:
-            on_data(b"x" * 1000)                    # it fails in the middle: these pictures don't count
-            raise FFmpegError("hardware decoding failed")
-        on_data(bytes(sm._W * sm._H * 2))
-    monkeypatch.setattr(sm, "run_streaming", run)
-    assert sm.read_pictures("ffmpeg", "film.mkv", codec="h264").shape == (2, sm._H, sm._W) and commands == [False]
-    monkeypatch.setattr(sm.sys, "platform", "win32")
-    sm.read_pictures("ffmpeg", "film.mkv", codec="hevc")
-    monkeypatch.setattr(sm.sys, "platform", "darwin")
-    pictures = sm.read_pictures("ffmpeg", "film.mkv", codec="hevc")
-    assert commands == [False, False, True, False] and pictures.shape == (2, sm._H, sm._W) and not pictures.any()
-
-
 def test_stopping_does_not_wait_for_a_launchers_ffmpeg():
     """Chocolatey's ffmpeg.exe starts the real one: ending it leaves that running, with the error output open."""
     child = "import sys\nwhile True: sys.stdout.buffer.write(bytes(65536))"
