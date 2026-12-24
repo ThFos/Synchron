@@ -136,13 +136,14 @@ def test_it_speaks_the_users_language(monkeypatch, code, text):
     d.deleteLater()
 
 
-def test_it_opens_as_a_window_that_can_be_closed(monkeypatch):
+def test_it_opens_as_a_window_that_can_be_closed(settings):
     """A window-modal dialog is a sheet on macOS: no title bar, no close button."""
     QApplication.instance() or QApplication([])
     w = MainWindow(load_config())
     w._autosave.timeout.disconnect()
+    w.settings = settings                                   # not the user's
     w.show_tour(VERSIONS[:1])
     d = w.findChild(TourDialog)
     assert d.isVisible() and d.windowModality() == Qt.WindowModality.ApplicationModal
     d.close()
-    w.deleteLater()
+    w.deleteLater()     # not close(): closeEvent saves to the user's real settings
