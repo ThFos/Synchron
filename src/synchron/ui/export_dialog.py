@@ -14,7 +14,7 @@ from synchron.core import codecs as ext
 from synchron.i18n import IS_MAC, IS_WIN, tr
 from synchron.models import AudioPlan, ExportSettings, SyncProfile
 
-from .widgets import Button, Switch, hint
+from .widgets import Button, ComboBox, Switch, hint
 
 DUB_LANGS = ("gre", "eng", "fre", "ger", "ita", "spa", "tur", "und")   # ISO 639-2 codes
 VIDEO_FILES = ("mp4", "mkv")
@@ -101,7 +101,7 @@ def _codecs() -> list[ext.Codec]:
 
 
 def _combo(items: list[tuple[str, str]], chosen: str) -> QComboBox:
-    box = QComboBox()
+    box = ComboBox()
     for text, data in items:
         box.addItem(text, data)
     box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)

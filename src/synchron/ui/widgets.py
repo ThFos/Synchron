@@ -365,6 +365,15 @@ class Section(QFrame):
             self.body_layout.addLayout(w)
 
 
+class ComboBox(QComboBox):
+    """A drop-down whose list is wide enough for its longest line (Qt forgets the room of the check mark)."""
+
+    def showPopup(self) -> None:  # noqa: N802
+        text = max((self.fontMetrics().horizontalAdvance(self.itemText(i)) for i in range(self.count())), default=0)
+        self.view().setMinimumWidth(text + 3 * self.fontMetrics().height())
+        super().showPopup()
+
+
 class FileCard(QFrame):
     """Shows one chosen file (video or dub) with a button to choose/change it."""
 
@@ -384,7 +393,7 @@ class FileCard(QFrame):
         self.name.setWordWrap(True)
         self.name.setMinimumWidth(1)        # a long name must not widen the whole panel
         self.detail = hint()
-        self.track = QComboBox()            # only for a file with several audio tracks
+        self.track = ComboBox()             # only for a file with several audio tracks
         self.track.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.track.setMinimumContentsLength(8)
         self.track.activated.connect(self.trackChosen)

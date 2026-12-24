@@ -46,8 +46,8 @@ from .tour import TOURS, TourDialog, take_unseen
 from .timeline import TimelineFilter
 from .updates import Updates
 from synchron.i18n import IS_MAC, IS_WIN, LANGS, lang, relabel, tr
-from .widgets import (Button, CutRow, ElidedLabel, ExportArrow, ExportButton, FadeAway, FileCard, Section, SpeedSpin,
-                      Switch, ToolButton, hint, set_label_icon)
+from .widgets import (Button, ComboBox, CutRow, ElidedLabel, ExportArrow, ExportButton, FadeAway, FileCard, Section,
+                      SpeedSpin, Switch, ToolButton, hint, set_label_icon)
 
 log = logging.getLogger(__name__)
 
@@ -334,7 +334,7 @@ class MainWindow(QMainWindow):
         self.theme_btn = ToolButton(text=False)
         self.theme_btn.clicked.connect(self.theme.toggle)
         tb.addWidget(self.theme_btn)
-        self.lang_combo = QComboBox()
+        self.lang_combo = ComboBox()
         self.lang_combo.setObjectName("Language")
         for code, name in LANGS.items():
             self.lang_combo.addItem(name, code)
@@ -605,7 +605,7 @@ class MainWindow(QMainWindow):
         self.player.set_offset(self._preview_offset(self.offset_spin.value()))
 
     def _fps_combo(self) -> QComboBox:
-        c = QComboBox()
+        c = ComboBox()
         c.setEditable(True)
         c.addItems(FPS_NAMES)
         c.setCurrentText("25")
