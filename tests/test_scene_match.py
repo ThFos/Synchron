@@ -164,6 +164,20 @@ def test_real_files(tmp_path):
         sm.read_pictures("ffmpeg", str(tmp_path / "missing.mp4"))
 
 
+def test_the_processor_reads_what_the_graphics_card_cannot(monkeypatch):
+    commands = []
+
+    def run(cmd, on_data, cancelled):
+        commands.append(cmd)
+        if "-hwaccel" in cmd:
+            on_data(b"x" * 1000)                    # it fails in the middle: these pictures don't count
+            raise FFmpegError("hardware decoding failed")
+        on_data(bytes(sm._W * sm._H * 2))
+    monkeypatch.setattr(sm, "run_streaming", run)
+    pictures = sm.read_pictures("ffmpeg", "film.mkv")
+    assert len(commands) == 2 and pictures.shape == (2, sm._H, sm._W) and not pictures.any()
+
+
 def test_stopping_does_not_wait_for_a_launchers_ffmpeg():
     """Chocolatey's ffmpeg.exe starts the real one: ending it leaves that running, with the error output open."""
     child = "import sys\nwhile True: sys.stdout.buffer.write(bytes(65536))"
