@@ -75,17 +75,21 @@ def look_at(hold: Hold) -> float:
 class SceneMatchWorker(QThread):
     """Reads and compares the two videos in the background."""
     progress = Signal(float)
+    reader = Signal(str)        # the one that reads now
     done = Signal(object)
     failed = Signal(str)
 
-    def __init__(self, ffmpeg: str, video: str, dub: str, video_s: float, dub_s: float, dub_delay: float):
+    def __init__(self, ffmpeg: str, video: str, dub: str, video_s: float, dub_s: float, dub_delay: float,
+                 reader: str):
         super().__init__()
+        self._reader = reader
         self.args = (ffmpeg, video, dub, video_s, dub_s, dub_delay)
         self._cancelled = False
 
     def run(self) -> None:
         try:
-            match = compare_scenes(*self.args, on_progress=self.progress.emit, cancelled=lambda: self._cancelled)
+            match = compare_scenes(*self.args, on_progress=self.progress.emit, cancelled=lambda: self._cancelled,
+                                   reader=self._reader, on_reader=self.reader.emit)
         except NoMatch:
             if not self._cancelled:
                 self.failed.emit(tr("scene.no_match"))
@@ -115,6 +119,7 @@ class SceneBox(QFrame):
         self.match: SceneMatch | None = None
         self._worker: SceneMatchWorker | None = None
         self._percent = 0
+        self._reader = "auto"
         self._error = ""
         self._skipped: list[Difference] = []    # not to be cut
         self._applied = False
@@ -153,12 +158,16 @@ class SceneBox(QFrame):
         self._worker = worker
         # bound methods: they run in the window's thread
         worker.progress.connect(self._on_progress)
+        worker.reader.connect(self._on_reader)
         worker.done.connect(self._on_done)
         worker.failed.connect(self._on_failed)
-        self._percent = 0
+        self._percent, self._reader = 0, "auto"
         self.setVisible(True)
         self.runningChanged.emit(True)
         self.refresh()
+
+    def running(self) -> bool:
+        return self._worker is not None
 
     def clear(self) -> None:
         """Stop and forget everything (cancelled, or another file was chosen)."""
@@ -173,7 +182,15 @@ class SceneBox(QFrame):
         if self.sender() is self._worker:
             self._percent = int(f * 100)
             self.bar.setValue(self._percent)
-            self.label.setText(tr("scene.comparing", p=self._percent))
+            self._show_running()
+
+    def _on_reader(self, name: str) -> None:
+        if self.sender() is self._worker:
+            self._reader = name
+            self._show_running()
+
+    def _show_running(self) -> None:
+        self.label.setText(tr("scene.comparing", p=self._percent, how=tr("scene.reader." + self._reader)))
 
     def _on_done(self, match: SceneMatch) -> None:
         if self.sender() is self._worker:
@@ -250,7 +267,7 @@ class SceneBox(QFrame):
         self.list.setVisible(self.list.count() > 0)
         self._refresh_choice()
         if running:
-            self.label.setText(tr("scene.comparing", p=self._percent))
+            self._show_running()
         elif m:
             text = tr("scene.found", n=len(m.differences), speed=m.tempo * 100, off=m.offset_ms / 1000)
             self.label.setText(text + (" " + tr("scene.other_speed.note") if m.other_speed else ""))

@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import time
+from types import SimpleNamespace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -162,6 +163,35 @@ def test_real_files(tmp_path):
         sm.read_pictures("ffmpeg", str(video), cancelled=lambda: True)
     with pytest.raises(FFmpegError):
         sm.read_pictures("ffmpeg", str(tmp_path / "missing.mp4"))
+
+
+@pytest.mark.parametrize("cpu_s, gpu_s, faster", [(3, 5, False), (5, 3, True), (5, None, False)])
+def test_the_faster_way_to_read_is_found(monkeypatch, cpu_s, gpu_s, faster):
+    now, first = [0.0], []
+
+    def run(cmd, on_data, cancelled):
+        gpu = "-hwaccel" in cmd
+        if gpu and gpu_s is None:
+            raise FFmpegError("no such device")
+        now[0] += gpu_s if gpu else cpu_s if first else 60      # the first time the disk is slow
+        first.append(gpu)
+    monkeypatch.setattr(sm, "run_streaming", run)
+    monkeypatch.setattr(sm.time, "monotonic", lambda: now[0])
+    assert sm.gpu_is_faster("ffmpeg", "film.mkv", 6000.0) is faster
+    assert sm.gpu_is_faster("ffmpeg", "short.mkv", 60.0) is False
+
+
+def test_the_processor_reads_what_the_graphics_card_cannot(monkeypatch):
+    used = []
+
+    def read(ffmpeg, path, on_seconds, cancelled, gpu):
+        if gpu:
+            raise FFmpegError("hardware decoding failed")
+        return np.zeros((500, sm._H, sm._W), np.uint8)
+    monkeypatch.setattr(sm, "read_pictures", read)
+    with pytest.raises(sm.NoMatch):                 # black pictures
+        sm.compare_scenes("ffmpeg", "a.mkv", "b.mkv", 50, 50, reader="gpu", on_reader=used.append)
+    assert used == ["gpu", "gpu", "cpu"] * 2
 
 
 def test_stopping_does_not_wait_for_a_launchers_ffmpeg():
@@ -328,3 +358,18 @@ def test_a_dub_without_pictures_is_explained(window, monkeypatch):
     window.tools = window.tools or object()
     window.compare_scenes()
     assert len(errors) == 1
+
+
+def test_another_way_to_read_starts_a_running_comparison_again(window, monkeypatch):
+    started = []
+    monkeypatch.setattr(window, "_start_worker", started.append)
+    window.tools = window.tools or SimpleNamespace(ffmpeg="ffmpeg")
+    window._set_scene_reader("cpu")                     # nothing runs yet
+    window.compare_scenes()
+    window._set_scene_reader("cpu")                     # the same one
+    assert [w._reader for w in started] == ["cpu"]
+    window._set_scene_reader("gpu")
+    assert [w._reader for w in started] == ["cpu", "gpu"] and started[0]._cancelled
+    started[1].reader.emit("gpu")
+    assert window.scene_box.label.text().endswith("GPU")
+    window.scene_box.clear()
