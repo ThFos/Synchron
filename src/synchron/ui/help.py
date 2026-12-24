@@ -222,6 +222,8 @@ CHANGELOG = [
          "Drop-down lists open as wide as they need: their text is no longer cut."),
         ("Στο Mac το παράθυρο με τις νέες λειτουργίες έχει πλέον κουμπί για να κλείνει.",
          "On the Mac the window with the new features now has a close button."),
+        ("Εικόνα της μεταγλώττισης: σωστά χρώματα και σε βίντεο 10-bit (έδειχνε πράσινες και μωβ ρίγες).",
+         "The dub's video: right colours for 10-bit video too (it showed green and purple stripes)."),
     ]),
     ("2.3.0", [
         ("Μεταγλώττιση <b>από βίντεο με πολλά κομμάτια ήχου</b>: διαλέγεις ποιο είναι η μεταγλώττιση (αρχικά αυτό στη "
