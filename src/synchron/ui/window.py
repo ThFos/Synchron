@@ -926,7 +926,7 @@ class MainWindow(QMainWindow):
         self.dub_bar.setVisible(there)
         on = there and self.dub_bar.switch.isChecked()
         self.player.show_two_pictures(on)
-        self.dub_picture.show(self.profile.audio_path if on else "")
+        self.dub_picture.show(self.profile.audio_path if on else "", on and self.dub_info.hdr)
 
     def _on_dub_picture(self, on: bool) -> None:
         self.settings.setValue("dub_picture", "true" if on else "false")

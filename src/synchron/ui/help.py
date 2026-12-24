@@ -224,11 +224,16 @@ CHANGELOG = [
          "On the Mac the window with the new features now has a close button."),
         ("Εικόνα της μεταγλώττισης: σωστά χρώματα και σε βίντεο 10-bit (έδειχνε πράσινες και μωβ ρίγες).",
          "The dub's video: right colours for 10-bit video too (it showed green and purple stripes)."),
+        ("Εικόνα της μεταγλώττισης: τα βίντεο HDR δεν φαίνονται πια ξεπλυμένα.",
+         "The dub's video: HDR videos no longer look washed out."),
         ("Οι κυματομορφές πιάνουν πολύ λιγότερη <b>μνήμη</b>, ιδίως σε μεγάλες ταινίες.",
          "The waveforms take much less <b>memory</b>, above all for long films."),
         ("Εικόνα της μεταγλώττισης: ανοίγει πιο γρήγορα και κουράζει λιγότερο τον επεξεργαστή (διαβάζεται με την κάρτα "
          "γραφικών, όπου γίνεται).",
          "The dub's video: opens faster and is less work for the processor (read on the graphics card, where it can)."),
+        ("Η <b>Σύγκριση σκηνών</b> διαβάζει τα βίντεο HEVC με την κάρτα γραφικών, όπου γίνεται: κουράζει πολύ λιγότερο "
+         "τον επεξεργαστή.",
+         "<b>Compare scenes</b> reads HEVC videos on the graphics card, where it can: much less work for the processor."),
     ]),
     ("2.3.0", [
         ("Μεταγλώττιση <b>από βίντεο με πολλά κομμάτια ήχου</b>: διαλέγεις ποιο είναι η μεταγλώττιση (αρχικά αυτό στη "

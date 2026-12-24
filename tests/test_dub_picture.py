@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import time
+from types import SimpleNamespace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -17,6 +18,7 @@ from PySide6.QtWidgets import QApplication
 
 from synchron.config import load_config
 from synchron.core.scene_match import Difference, Line, SceneMatch
+from synchron.core.video_processor import probe
 from synchron.models import MediaInfo
 from synchron.ui.dub_picture import DubPicture, DubPlace, DubStream, Hold, PictureView, corner, dub_place, fitted
 from synchron.ui.scenes import look_at, result_lines
@@ -122,6 +124,23 @@ def test_a_10_bit_video_has_the_right_colours(tmp_path):
     assert s.wait(5000)
     c = seen[-1].pixelColor(30, 20)
     assert seen[-1].width() == 64 and c.red() > 240 and c.green() < 15 and c.blue() < 15
+
+
+def test_an_hdr_video_is_not_washed_out(tmp_path):
+    path = tmp_path / "hdr.mkv"         # white at 100 nits, as HDR10 writes it
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=white:s=64x36:r=30:d=1,format=yuv420p10le,"
+                    "geq=lum=509:cb=512:cr=512", "-c:v", "ffv1", "-color_primaries", "bt2020", "-color_trc",
+                    "smpte2084", "-colorspace", "bt2020nc", str(path)], check=True)
+    assert probe(SimpleNamespace(ffprobe="ffprobe"), str(path)).hdr
+    levels = []
+    for hdr in (False, True):
+        s, seen = DubStream("ffmpeg", str(path), 0.0, hdr), []
+        s.start()
+        wait_for(lambda s=s, seen=seen: seen.append(s.take(0.0)) or seen[-1])
+        s.stop()
+        assert s.wait(5000)
+        levels.append(seen[-1].pixelColor(30, 20).red())
+    assert levels[0] < 140 and levels[1] > 200
 
 
 def test_the_stream_is_exact_between_key_pictures_and_stops(recording):

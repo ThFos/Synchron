@@ -21,6 +21,7 @@ class MediaInfo:
     has_audio: bool = False
     has_video: bool = False
     video_codec: str = ""
+    hdr: bool = False
     sample_rate: int = 0
     channels: int = 0
 
