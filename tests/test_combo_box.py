@@ -1,4 +1,6 @@
 """Drop-down lists: the list is wide enough for its lines and the check mark, also when the box is narrow."""
+from __future__ import annotations
+
 from PySide6.QtWidgets import QApplication
 
 from synchron.ui.widgets import ComboBox
