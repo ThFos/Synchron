@@ -226,6 +226,9 @@ CHANGELOG = [
          "The dub's video: right colours for 10-bit video too (it showed green and purple stripes)."),
         ("Οι κυματομορφές πιάνουν πολύ λιγότερη <b>μνήμη</b>, ιδίως σε μεγάλες ταινίες.",
          "The waveforms take much less <b>memory</b>, above all for long films."),
+        ("Εικόνα της μεταγλώττισης: ανοίγει πιο γρήγορα και κουράζει λιγότερο τον επεξεργαστή (διαβάζεται με την κάρτα "
+         "γραφικών, όπου γίνεται).",
+         "The dub's video: opens faster and is less work for the processor (read on the graphics card, where it can)."),
     ]),
     ("2.3.0", [
         ("Μεταγλώττιση <b>από βίντεο με πολλά κομμάτια ήχου</b>: διαλέγεις ποιο είναι η μεταγλώττιση (αρχικά αυτό στη "
