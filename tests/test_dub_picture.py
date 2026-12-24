@@ -111,6 +111,19 @@ def level(second: float) -> int:
     return 16 + 10 * int(second)
 
 
+def test_a_10_bit_video_has_the_right_colours(tmp_path):
+    path = tmp_path / "ten.mkv"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=red:s=64x36:r=30:d=1", "-c:v", "ffv1",
+                    "-pix_fmt", "yuv420p10le", str(path)], check=True)
+    s, seen = DubStream("ffmpeg", str(path), 0.0), []
+    s.start()
+    wait_for(lambda: seen.append(s.take(0.0)) or seen[-1])
+    s.stop()
+    assert s.wait(5000)
+    c = seen[-1].pixelColor(30, 20)
+    assert seen[-1].width() == 64 and c.red() > 240 and c.green() < 15 and c.blue() < 15
+
+
 def test_the_stream_is_exact_between_key_pictures_and_stops(recording):
     QApplication.instance() or QApplication([])
     for start in (0.0, 3.5, 7.5, 13.5):
