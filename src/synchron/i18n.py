@@ -451,6 +451,16 @@ T: dict[str, tuple[str, str]] = {
     "conv.ask_stop.text": ("Αν κλείσεις τώρα, η μετατροπή σταματά και το μισό αρχείο σβήνεται.",
                            "If you close now the conversion stops and the unfinished file is deleted."),
     "conv.ask_stop.keep": ("Συνέχεια μετατροπής", "Keep converting"),
+    # Tools → Export queue
+    "act.queue": ("Ουρά εξαγωγών…", "Export queue…"),
+    "queue.title": ("Ουρά εξαγωγών", "Export queue"),
+    "queue.col.project": ("Έργο", "Project"),
+    "queue.add": ("Προσθήκη έργων…", "Add projects…"),
+    "queue.add_open": ("Προσθήκη του ανοιχτού", "Add the open one"),
+    "queue.start": ("Εξαγωγή όλων", "Export all"),
+    "queue.missing": ("{kind}: δεν βρέθηκε το αρχείο ({path})", "{kind}: file not found ({path})"),
+    "queue.ask_stop.text": ("Αν κλείσεις τώρα, η ουρά σταματά και το μισό αρχείο σβήνεται.",
+                            "If you close now the queue stops and the unfinished file is deleted."),
     "conv.summary": ("Έγιναν: {ok} · Απέτυχαν: {failed}", "Done: {ok} · Failed: {failed}"),
 }
 

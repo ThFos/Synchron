@@ -27,6 +27,7 @@ from synchron.gui.workers import ExportWorker, stop_jobs
 from synchron.models import STANDARD_FPS, ExportSettings, SyncProfile, SyncSettings
 from synchron.persistence import project_store as ps
 
+from .batch import BatchDialog
 from .convert_dialog import ConvertDialog
 from .cuts import (BlackDetectWorker, CutPreviewWorker, cleanup_previews, player_offset_ms, preview_path, preview_plan,
                    src_at_video)
@@ -38,6 +39,7 @@ from .help import HelpDialog
 from .icons import icon
 from .parts import Dub, PartBox, PartEditor, part_note
 from .player import Player, fmt_dur, fmt_pos
+from .queue_dialog import QueueDialog
 from .scenes import SceneBox, SceneMatchWorker, chosen_settings, look_at
 from .starts import StartLock, StartsBox, matching_offset_ms
 from .style import color, use, wave_colors
@@ -138,6 +140,7 @@ class MainWindow(QMainWindow):
         self._last_keep_pitch = True
         self._black_worker = None
         self._convert: ConvertDialog | None = None
+        self._queue: QueueDialog | None = None
         self._preview_worker = None
         self._hist: list[dict] = []
         self._hist_i = -1
@@ -250,6 +253,7 @@ class MainWindow(QMainWindow):
         self.a_expand = act("menu.expand_all", None, lambda: self._all_sections(True))
         self.a_collapse = act("menu.collapse_all", None, lambda: self._all_sections(False))
         self.a_convert = act("act.convert", None, self.open_convert)
+        self.a_queue = act("act.queue", None, self.open_queue)
 
     def _set_icons(self) -> None:
         for a, name in self._icons:
@@ -309,6 +313,7 @@ class MainWindow(QMainWindow):
             self._theme_actions[choice] = a
         self.m_tools = self._t(mb.addMenu(""), "menu.tools", "setTitle")
         self.m_tools.addAction(self.a_convert)
+        self.m_tools.addAction(self.a_queue)
         self.m_help = self._t(mb.addMenu(""), "menu.help", "setTitle")
         self.m_help.addAction(self.a_help)
         self.m_help.addAction(self.a_whatsnew)
@@ -724,8 +729,8 @@ class MainWindow(QMainWindow):
         self._timeline.offset_locked = self.lock_btn.isChecked()
         self._fill_recent_list()
         self._update_title()
-        if self._convert:
-            self._convert.retranslate()
+        for d in self._batch_windows():
+            d.retranslate()
         self._on_change(mark=False)
 
     def _on_language(self, code: str) -> None:
@@ -1718,12 +1723,7 @@ class MainWindow(QMainWindow):
             return False
         session_info = data.get("session") or {}
         legacy = data.get("mac") or {}     # files saved by the earlier Mac/Windows builds
-        if legacy:
-            if not prof.sync.cuts:
-                prof.sync = SyncSettings.from_dict(prof.sync.to_dict() | {"cuts": legacy.get("cuts", [])})
-            if "copy_offset_only" in legacy:
-                prof.export.copy_offset_only = bool(legacy["copy_offset_only"])
-            session_info = session_info or {k: legacy[k] for k in ("project_path", "dirty") if k in legacy}
+        session_info = session_info or {k: legacy[k] for k in ("project_path", "dirty") if k in legacy}
         self._reset(keep_session=True)
         self.profile = prof
         vpath, apath = prof.video_path, prof.audio_path
@@ -1822,6 +1822,19 @@ class MainWindow(QMainWindow):
             self._convert = ConvertDialog(self, self.tools, DUB_LANGS, DUB_EXT)
         self._convert.show()
         self._convert.raise_()
+
+    def open_queue(self) -> None:
+        if not self.exporter:
+            self._error(tr("err.ffmpeg"))
+            return
+        if not (self._queue and self._queue.isVisible()):
+            self._queue = QueueDialog(self, self.tools, self.exporter._backend, lambda: (
+                self.project_path or self._project_name(), copy.deepcopy(self.collect_profile())))
+        self._queue.show()
+        self._queue.raise_()
+
+    def _batch_windows(self) -> list[BatchDialog]:
+        return [d for d in (self._convert, self._queue) if d]
 
     def new_project(self) -> None:
         if not self._maybe_save():
@@ -2111,7 +2124,7 @@ class MainWindow(QMainWindow):
         return True
 
     def closeEvent(self, event) -> None:
-        if (not self._confirm_stop_export() or (self._convert and not self._convert.confirm_stop())
+        if (not self._confirm_stop_export() or not all(d.confirm_stop() for d in self._batch_windows())
                 or not self._maybe_save()):
             event.ignore()
             return
@@ -2122,8 +2135,8 @@ class MainWindow(QMainWindow):
         self.player.stop()
         if self._black_worker:
             self._black_worker.stop()
-        if self._convert:
-            self._convert.reject()
+        for d in self._batch_windows():
+            d.reject()
         self.scene_box.clear()
         self.dub_picture.show("")
         stop_jobs(self._workers)     # the export was stopped above

@@ -216,6 +216,10 @@ CHANGELOG = [
     ("next", [
         ("Εργαλεία → <b>Μαζική μετατροπή ήχου</b>: πολλά αρχεία σε άλλον codec, με την εικόνα ή μόνο ο ήχος.",
          "Tools → <b>Batch audio conversion</b>: many files to another codec, with the picture or audio only."),
+        ("Εργαλεία → <b>Ουρά εξαγωγών</b>: πολλά έργα εξάγονται το ένα μετά το άλλο, με τις ρυθμίσεις του το καθένα.",
+         "Tools → <b>Export queue</b>: many projects are exported one after the other, each with its own settings."),
+        ("Οι λίστες επιλογών ανοίγουν όσο φαρδιές χρειάζεται: δεν κόβεται πια το κείμενό τους.",
+         "Drop-down lists open as wide as they need: their text is no longer cut."),
     ]),
     ("2.3.0", [
         ("Μεταγλώττιση <b>από βίντεο με πολλά κομμάτια ήχου</b>: διαλέγεις ποιο είναι η μεταγλώττιση (αρχικά αυτό στη "

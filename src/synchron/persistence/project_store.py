@@ -33,7 +33,13 @@ def load_profile(path: str | Path) -> SyncProfile:
         log.warning("Profile schema %s != %s; attempting best-effort load.",
                     doc.get("schema"), _SCHEMA)
     log.info("Loaded profile <- %s", p)
-    return SyncProfile.from_dict(doc.get("profile", {}))
+    profile = SyncProfile.from_dict(doc.get("profile", {}))
+    legacy = doc.get("mac") or {}          # files saved by the earlier Mac/Windows builds
+    if not profile.sync.cuts and legacy.get("cuts"):
+        profile.sync = SyncSettings.from_dict(profile.sync.to_dict() | {"cuts": legacy["cuts"]})
+    if "copy_offset_only" in legacy:
+        profile.export.copy_offset_only = bool(legacy["copy_offset_only"])
+    return profile
 
 
 def save_preset(sync: SyncSettings, export: ExportSettings,
