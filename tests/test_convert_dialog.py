@@ -29,7 +29,7 @@ def worker(tmp_path, run, codec="ac3", files=("a.mkv", "b.mkv")):
     """A worker whose ffmpeg is ``run(output)``, and the list of what it reports."""
     w = ConvertWorker(TOOLS, [(i, media(tmp_path / f)) for i, f in enumerate(files)],
                       convert.ConvertSettings(codec=codec))
-    w._exporter._run_with_progress = lambda cmd, cb, total: run(cmd)
+    w._exporter._run_with_progress = lambda cmd, cb, total, size: run(cmd)
     reports = []
     w.finished_file.connect(lambda row, error: reports.append((row, error)))
     return w, reports

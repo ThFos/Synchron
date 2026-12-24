@@ -56,6 +56,12 @@ def progress_seconds(line: str) -> float | None:
         return None
 
 
+def progress_bytes(line: str) -> int | None:
+    """Bytes written, from a ``-progress`` line such as ``total_size=1234567`` (else None)."""
+    key, _, value = line.partition("=")
+    return int(value) if key == "total_size" and value.isdigit() else None
+
+
 # What ffmpeg says when an encoder (or the hardware behind it) can't be opened.
 _ENCODER_OPEN_FAILURES = (
     "error while opening encoder", "could not open encoder", "unknown encoder", "encoder not found",
