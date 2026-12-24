@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from synchron.core.ffmpeg_utils import run_streaming
+from synchron.core.ffmpeg_utils import FFmpegError, run_streaming
 from synchron.models import STANDARD_FPS
 
 log = logging.getLogger(__name__)
@@ -80,7 +80,7 @@ def read_pictures(ffmpeg: str, path: str, on_seconds: Callable[[float], None] = 
                   cancelled: Callable[[], bool] = lambda: False) -> np.ndarray:
     """(n, _H, _W) grey pictures; picture k is what the file shows at k / FPS seconds."""
     # the loop filter only smooths details that are far too small to see here: 20% faster without it
-    cmd = [ffmpeg, "-hide_banner", "-v", "error", "-skip_loop_filter", "all", "-i", path,
+    cmd = ["-skip_loop_filter", "all", "-i", path,
            "-map", "0:V:0", "-an", "-sn", "-dn",
            "-vf", f"fps={FPS}:start_time=0,scale={_W}:{_H}:flags=area,format=gray", "-f", "rawvideo", "-"]
     size = _W * _H
@@ -90,7 +90,15 @@ def read_pictures(ffmpeg: str, path: str, on_seconds: Callable[[float], None] = 
         data.extend(chunk)
         on_seconds(len(data) / size / FPS)
 
-    run_streaming(cmd, add, cancelled)
+    start = [ffmpeg, "-hide_banner", "-v", "error"]
+    try:
+        run_streaming([*start, "-hwaccel", "auto", *cmd], add, cancelled)     # the graphics card, if it can
+    except FFmpegError as exc:
+        if cancelled() or str(exc) == "stopped":
+            raise
+        log.info("Reading on the processor instead: %s", exc)
+        data.clear()
+        run_streaming([*start, *cmd], add, cancelled)
     n = len(data) // size
     return np.frombuffer(bytes(data[:n * size]), np.uint8).reshape(n, _H, _W)
 
