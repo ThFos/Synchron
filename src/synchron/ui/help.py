@@ -220,6 +220,8 @@ CHANGELOG = [
          "Tools → <b>Export queue</b>: many projects are exported one after the other, each with its own settings."),
         ("Οι λίστες επιλογών ανοίγουν όσο φαρδιές χρειάζεται: δεν κόβεται πια το κείμενό τους.",
          "Drop-down lists open as wide as they need: their text is no longer cut."),
+        ("Στο Mac το παράθυρο με τις νέες λειτουργίες έχει πλέον κουμπί για να κλείνει.",
+         "On the Mac the window with the new features now has a close button."),
     ]),
     ("2.3.0", [
         ("Μεταγλώττιση <b>από βίντεο με πολλά κομμάτια ήχου</b>: διαλέγεις ποιο είναι η μεταγλώττιση (αρχικά αυτό στη "
