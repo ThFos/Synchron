@@ -78,14 +78,17 @@ class SceneMatchWorker(QThread):
     done = Signal(object)
     failed = Signal(str)
 
-    def __init__(self, ffmpeg: str, video: str, dub: str, video_s: float, dub_s: float, dub_delay: float):
+    def __init__(self, ffmpeg: str, video: str, dub: str, video_s: float, dub_s: float, dub_delay: float,
+                 reader: str):
         super().__init__()
+        self._reader = reader
         self.args = (ffmpeg, video, dub, video_s, dub_s, dub_delay)
         self._cancelled = False
 
     def run(self) -> None:
         try:
-            match = compare_scenes(*self.args, on_progress=self.progress.emit, cancelled=lambda: self._cancelled)
+            match = compare_scenes(*self.args, on_progress=self.progress.emit, cancelled=lambda: self._cancelled,
+                                   reader=self._reader)
         except NoMatch:
             if not self._cancelled:
                 self.failed.emit(tr("scene.no_match"))

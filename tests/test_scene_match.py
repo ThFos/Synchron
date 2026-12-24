@@ -164,6 +164,36 @@ def test_real_files(tmp_path):
         sm.read_pictures("ffmpeg", str(tmp_path / "missing.mp4"))
 
 
+@pytest.mark.parametrize("cpu_s, gpu_s, faster", [(3, 5, False), (5, 3, True), (5, None, False)])
+def test_the_faster_way_to_read_is_found(monkeypatch, cpu_s, gpu_s, faster):
+    now, first = [0.0], []
+
+    def run(cmd, on_data, cancelled):
+        gpu = "-hwaccel" in cmd
+        if gpu and gpu_s is None:
+            raise FFmpegError("no such device")
+        now[0] += gpu_s if gpu else cpu_s if first else 60      # the first time the disk is slow
+        first.append(gpu)
+    monkeypatch.setattr(sm, "run_streaming", run)
+    monkeypatch.setattr(sm.time, "monotonic", lambda: now[0])
+    assert sm.gpu_is_faster("ffmpeg", "film.mkv", 6000.0) is faster
+    assert sm.gpu_is_faster("ffmpeg", "short.mkv", 60.0) is False
+
+
+def test_the_processor_reads_what_the_graphics_card_cannot(monkeypatch):
+    commands = []
+
+    def run(cmd, on_data, cancelled):
+        commands.append("-hwaccel" in cmd)
+        if commands[-1]:
+            on_data(b"x" * 1000)                    # it fails in the middle: these pictures don't count
+            raise FFmpegError("hardware decoding failed")
+        on_data(bytes(sm._W * sm._H * 2))
+    monkeypatch.setattr(sm, "run_streaming", run)
+    pictures = sm.read_pictures("ffmpeg", "film.mkv", gpu=True)
+    assert commands == [True, False] and pictures.shape == (2, sm._H, sm._W) and not pictures.any()
+
+
 def test_stopping_does_not_wait_for_a_launchers_ffmpeg():
     """Chocolatey's ffmpeg.exe starts the real one: ending it leaves that running, with the error output open."""
     child = "import sys\nwhile True: sys.stdout.buffer.write(bytes(65536))"
