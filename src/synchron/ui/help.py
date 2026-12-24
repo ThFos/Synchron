@@ -218,6 +218,8 @@ CHANGELOG = [
          "Tools → <b>Batch audio conversion</b>: many files to another codec, with the picture or audio only."),
         ("Εργαλεία → <b>Ουρά εξαγωγών</b>: πολλά έργα εξάγονται το ένα μετά το άλλο, με τις ρυθμίσεις του το καθένα.",
          "Tools → <b>Export queue</b>: many projects are exported one after the other, each with its own settings."),
+        ("Βίντεο με <b>πολλά κομμάτια ήχου</b>: διαλέγεις με ποιο συγκρίνεται η μεταγλώττιση. Η εξαγωγή δεν αλλάζει.",
+         "Video with <b>several audio tracks</b>: choose which one the dub is compared with. The export doesn't change."),
         ("Οι λίστες επιλογών ανοίγουν όσο φαρδιές χρειάζεται: δεν κόβεται πια το κείμενό τους.",
          "Drop-down lists open as wide as they need: their text is no longer cut."),
         ("Στο Mac το παράθυρο με τις νέες λειτουργίες έχει πλέον κουμπί για να κλείνει.",
