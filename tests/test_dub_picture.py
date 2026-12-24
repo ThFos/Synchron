@@ -129,6 +129,21 @@ def test_the_stream_is_exact_between_key_pictures_and_stops(recording):
         assert s.wait(5000)
 
 
+@pytest.mark.parametrize("ext", ["mkv", "mp4"])
+def test_the_first_picture_is_exact_around_a_key_picture(tmp_path, ext):
+    path = tmp_path / f"d.{ext}"                            # key pictures at 0, 4 and 8 s, with B-frames
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=black:s=64x48:r=25:d=10,format=gray,"
+                    "geq=lum='16+10*floor(T)'", "-pix_fmt", "yuv420p", "-c:v", "mpeg4", "-g", "100", "-bf", "2",
+                    "-q:v", "2", str(path)], check=True)
+    for start in (3.9, 4.0, 4.1, 7.5):
+        s, seen = DubStream("ffmpeg", str(path), start), []
+        s.start()
+        wait_for(lambda s=s, start=start, seen=seen: seen.append(s.take(start)) or seen[-1])
+        s.stop()
+        assert s.wait(5000)
+        assert seen[-1].pixelColor(30, 20).red() == pytest.approx(level(start), abs=3)
+
+
 class FakePlayer(QObject):
     positionChanged = Signal(int)  # noqa: N815
     playbackStateChanged = Signal(object)  # noqa: N815
