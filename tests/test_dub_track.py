@@ -20,8 +20,8 @@ from synchron.ui.cuts import make_preview
 from synchron.ui.window import MainWindow
 
 FFMPEG, FFPROBE = shutil.which("ffmpeg"), shutil.which("ffprobe")
-TRACKS = [{"codec": "ac3", "channels": 2, "title": "", "language": "eng"},
-          {"codec": "ac3", "channels": 6, "title": "Studio dub", "language": "ell"}]
+TRACKS = [{"codec": "ac3", "channels": 2, "title": "", "language": "eng", "default": False},
+          {"codec": "ac3", "channels": 6, "title": "Studio dub", "language": "ell", "default": False}]
 
 
 @pytest.mark.parametrize("language, expected", [("gre", 1), ("eng", 0), ("fre", 0), ("und", 0)])

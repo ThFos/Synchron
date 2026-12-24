@@ -214,12 +214,12 @@ def probe_audio(path: str, ffprobe: str, track: int = 0) -> dict | None:
 
 
 def probe_video(path: str, ffprobe: str) -> dict:
-    """{'vcodec', 'audio': [{codec, channels, title, language}], 'subs': [codec]} of the video file."""
+    """{'vcodec', 'audio': [{codec, channels, title, language, default}], 'subs': [codec]} of the video file."""
     if path in _video_cache:
         return _video_cache[path]
     info: dict = {"vcodec": "", "audio": [], "subs": []}
     data = _ffprobe_json(ffprobe, path, "stream=codec_type,codec_name,channels:stream_tags=title,language"
-                                        ":stream_disposition=attached_pic") if path else None
+                                        ":stream_disposition=attached_pic,default") if path else None
     if data is None:
         return info
     for st in data.get("streams", []):
@@ -229,7 +229,8 @@ def probe_video(path: str, ffprobe: str) -> dict:
         elif t == "audio":
             info["audio"].append({"codec": st.get("codec_name", ""), "channels": st.get("channels") or 2,
                                   "title": (st.get("tags") or {}).get("title", ""),
-                                  "language": (st.get("tags") or {}).get("language", "")})
+                                  "language": (st.get("tags") or {}).get("language", ""),
+                                  "default": bool((st.get("disposition") or {}).get("default"))})
         elif t == "subtitle":
             info["subs"].append(st.get("codec_name", ""))
     _video_cache[path] = info
@@ -248,6 +249,11 @@ def language_code(track: dict) -> str:
 def dub_track(tracks: list[dict], language: str) -> int:
     """Which of a file's audio tracks is probably the dub: the first in ``language``, else the first."""
     return next((i for i, t in enumerate(tracks) if language != "und" and language_code(t) == language), 0)
+
+
+def main_track(tracks: list[dict]) -> int:
+    """The audio track that ffmpeg takes by itself: marked as default, then with the most channels."""
+    return max(range(len(tracks)), key=lambda i: (tracks[i]["default"], tracks[i]["channels"]), default=0)
 
 
 def describe_audio(info: dict | None) -> str | None:

@@ -69,7 +69,7 @@ class PreviewPlayer(QWidget):
         self._audio = QMediaPlayer(self)
         self._audio_out = QAudioOutput(self)
         self._audio.setAudioOutput(self._audio_out)
-        self._dub_track = 0
+        self._dub_track = self._video_track = 0
         # keep the voice's pitch when the preview plays faster / slower (Qt 6.10+, where available)
         self.pitch_compensation = False
         self._can_compensate = False
@@ -87,6 +87,7 @@ class PreviewPlayer(QWidget):
         self._video.durationChanged.connect(lambda d: self._seek_slider.setRange(0, d))
         # the dub is only heard: never decode its picture (a cover in an .mp4 can stop the sound)
         self._audio.tracksChanged.connect(self._choose_tracks)
+        self._video.tracksChanged.connect(self._choose_video_track)
 
         self._sync_timer = QTimer(self)
         self._sync_timer.setInterval(_SYNC_INTERVAL_MS)
@@ -131,6 +132,15 @@ class PreviewPlayer(QWidget):
         self._audio.setActiveVideoTrack(-1)
         if self._dub_track < len(self._audio.audioTracks()):
             self._audio.setActiveAudioTrack(self._dub_track)
+
+    def _choose_video_track(self) -> None:
+        if self._video_track < len(self._video.audioTracks()):
+            self._video.setActiveAudioTrack(self._video_track)
+
+    def set_video_track(self, track: int) -> None:
+        """Which of the video's audio tracks is heard."""
+        self._video_track = track
+        self._choose_video_track()
 
     def load(self, video_path: str, audio_path: str, track: int = 0) -> None:
         """``track``: which audio track of ``audio_path`` is the dub."""
