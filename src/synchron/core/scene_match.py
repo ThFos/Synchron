@@ -14,6 +14,7 @@ pictures are the same.
 from __future__ import annotations
 
 import logging
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -91,10 +92,12 @@ def read_pictures(ffmpeg: str, path: str, on_seconds: Callable[[float], None] = 
         on_seconds(len(data) / size / FPS)
 
     start = [ffmpeg, "-hide_banner", "-v", "error"]
-    try:        # HEVC is faster on the graphics card, H.264 on the processor (7 times, on an Apple M4)
-        run_streaming([*start, *(["-hwaccel", "auto"] if codec == "hevc" else []), *cmd], add, cancelled)
+    # an Apple M4 reads HEVC faster on the graphics card, but H.264 7 times slower; a Radeon RX 590 reads both slower
+    card = sys.platform == "darwin" and codec == "hevc"
+    try:
+        run_streaming([*start, *(["-hwaccel", "auto"] if card else []), *cmd], add, cancelled)
     except FFmpegError as exc:
-        if codec != "hevc" or cancelled() or str(exc) == "stopped":
+        if not card or cancelled() or str(exc) == "stopped":
             raise
         log.info("Reading on the processor instead: %s", exc)
         data.clear()

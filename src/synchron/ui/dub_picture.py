@@ -13,7 +13,7 @@ from PySide6.QtMultimedia import QMediaPlayer, QVideoFrame, QVideoSink
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QSizePolicy, QSlider, QWidget
 
 from synchron.core.ffmpeg_utils import run_streaming
-from synchron.i18n import tr
+from synchron.i18n import IS_MAC, tr
 
 from .cuts import src_at_video
 from .widgets import Switch
@@ -217,7 +217,7 @@ class DubStream(QThread):
                 f"scale='min(960,iw*sar)':-2,setsar=1,{_HDR if self._hdr else ''}format=rgb24")         # 10-bit video: else 16-bit pictures
         try:
             run_streaming([self._ffmpeg, "-hide_banner", "-v", "error", "-noaccurate_seek",
-                           "-hwaccel", "auto",      # the graphics card, if it can
+                           *(["-hwaccel", "auto"] if IS_MAC else []),      # on Windows it slows the video down
                            "-ss", f"{max(0.0, first - self._lead):.3f}", "-copyts", "-start_at_zero",
                            "-i", self._path, "-map", "0:V:0", "-vf", pick, "-fps_mode", "passthrough",
                            "-f", "image2pipe", "-c:v", "ppm", "-"], self._on_data, lambda: self._stopped)
