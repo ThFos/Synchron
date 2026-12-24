@@ -674,7 +674,7 @@ class MainWindow(QMainWindow):
         self.str_factor = SpeedSpin()
         self.str_factor.setRange(0.25, 4.0)
         self.str_factor.setDecimals(5)
-        self.str_factor.setSingleStep(0.001)
+        self.str_factor.setSingleStep(0.0001)
         self._t(self.str_factor, "str.factor.tip", "setToolTip")
         self.str_factor.setValue(1.0)
         self.str_factor.setKeyboardTracking(False)

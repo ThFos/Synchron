@@ -188,10 +188,10 @@ T: dict[str, tuple[str, str]] = {
     "fps.apply": ("Εφαρμογή", "Apply"),
     "str.enable": ("Χειροκίνητη αλλαγή ταχύτητας", "Manual speed change"),
     "str.factor": ("Συντελεστής", "Factor"),
-    "str.factor.tip": ("Βελάκια: ±0.001 · με Shift: ±0.01", "Arrows: ±0.001 · with Shift: ±0.01"),
+    "str.factor.tip": ("Βελάκια: ±0.0001 · με Shift: ±0.001", "Arrows: ±0.0001 · with Shift: ±0.001"),
     "str.pitch": ("Διατήρηση χροιάς φωνής", "Preserve voice pitch"),
-    "str.hint": (">1 = πιο γρήγορα / πιο σύντομα · <1 = πιο αργά / πιο μακριά. Βήμα 0.001.",
-                 ">1 = faster / shorter · <1 = slower / longer. Step 0.001."),
+    "str.hint": (">1 = πιο γρήγορα / πιο σύντομα · <1 = πιο αργά / πιο μακριά. Βήμα 0.0001, με Shift 0.001.",
+                 ">1 = faster / shorter · <1 = slower / longer. Step 0.0001, with Shift 0.001."),
     "str.pitch.hint": ("Για κάθε αλλαγή ταχύτητας (fps και χειροκίνητη). Όταν είναι κλειστό, η φωνή γίνεται "
                        "λίγο πιο ψιλή / πιο βαθιά μαζί με την ταχύτητα, όπως στο PAL — έτσι επιστρέφει "
                        "η αρχική χροιά όταν διορθώνεις 25 → 23.976.",
