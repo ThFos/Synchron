@@ -17,7 +17,7 @@ import numpy as np
 from PySide6.QtCore import QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QMouseEvent, QPainter, QPainterPath, QPaintEvent, QPen, QWheelEvent
 from PySide6.QtWidgets import (
-    QHBoxLayout, QLabel, QPushButton, QScrollBar, QVBoxLayout, QWidget,
+    QHBoxLayout, QLabel, QPushButton, QScrollBar, QSpinBox, QVBoxLayout, QWidget,
 )
 
 from synchron.core.cuts import Part
@@ -66,6 +66,7 @@ class WaveformCanvas(QWidget):
         self._video_dur: float = 0.0
         self._dub_peaks: np.ndarray = np.zeros(0, dtype=np.float32)
         self._dub_dur: float = 0.0
+        self.gain = {"video": 1.0, "dub": 1.0}      # how much larger each lane is drawn
         self._hd: dict = {}            # full-resolution data per lane ("video" / "dub"), see hdwave
 
         self._offset_ms: float = 0.0
@@ -166,6 +167,10 @@ class WaveformCanvas(QWidget):
     def set_detail(self, lane: str, hd) -> None:
         """Full-resolution data (``hdwave.HD``) for "video" or "dub": sharp drawing at every zoom."""
         self._hd[lane] = hd
+        self.update()
+
+    def set_gain(self, lane: str, db: int) -> None:
+        self.gain[lane] = 10 ** (db / 20)
         self.update()
 
     def set_offset(self, offset_ms: float) -> None:
@@ -447,12 +452,25 @@ class WaveformCanvas(QWidget):
         self._drag_start_x = None
 
 
+class _GainBox(QSpinBox):
+    def __init__(self) -> None:
+        super().__init__()
+        self.setRange(-20, 30)
+        self.setSuffix(" dB")
+        self.setFixedWidth(92)
+        self.setToolTip(ui_text("Louder / quieter, only here: the export doesn't change"))
+
+    def textFromValue(self, value: int) -> str:  # noqa: N802
+        return f"{value:+d}" if value else "0"
+
+
 class WaveformWidget(QWidget):
     """Canvas + scrollbar + zoom controls + per-lane mute toggles."""
 
     offsetChanged   = Signal(float)
     videoMuted      = Signal(bool)   # True = muted
     dubMuted        = Signal(bool)
+    gainChanged     = Signal(str, int)      # "video" / "dub", dB
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -489,9 +507,13 @@ class WaveformWidget(QWidget):
         zoom_in.clicked.connect(lambda: self.canvas.set_zoom(self.canvas.zoom() * _ZOOM_STEP))
         zoom_reset.clicked.connect(self.canvas.reset_zoom)
 
+        self.gains = {}
         bar = QHBoxLayout()
-        bar.addWidget(self._btn_video_mute)
-        bar.addWidget(self._btn_dub_mute)
+        for lane, button in (("video", self._btn_video_mute), ("dub", self._btn_dub_mute)):
+            gain = self.gains[lane] = _GainBox()
+            gain.valueChanged.connect(lambda db, lane=lane: self._on_gain(lane, db))
+            bar.addWidget(button)
+            bar.addWidget(gain)
         bar.addSpacing(16)
         bar.addWidget(QLabel(ui_text("Zoom:")))
         bar.addWidget(zoom_out)
@@ -532,6 +554,10 @@ class WaveformWidget(QWidget):
     def _on_dub_mute(self, muted: bool) -> None:
         self._show_mutes()
         self.dubMuted.emit(muted)
+
+    def _on_gain(self, lane: str, db: int) -> None:
+        self.canvas.set_gain(lane, db)
+        self.gainChanged.emit(lane, db)
 
     # -- forwarded API -------------------------------------------------------
     def set_video_waveform(self, peaks: np.ndarray, duration: float) -> None:

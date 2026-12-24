@@ -514,6 +514,7 @@ UI_EL = {
     "Zoom:": "Ζουμ:",
     "Reset": "Επαναφορά",
     "Toggle video audio on/off": "Ήχος βίντεο ναι/όχι στην προεπισκόπηση",
+    "Louder / quieter, only here: the export doesn't change": "Πιο δυνατά / πιο σιγά, μόνο εδώ: η εξαγωγή δεν αλλάζει",
     "Toggle dub audio on/off": "Ήχος μεταγλώττισης ναι/όχι στην προεπισκόπηση",
     "Video": "Βίντεο",
     "Dub": "Μεταγλ.",

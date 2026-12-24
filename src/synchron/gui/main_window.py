@@ -94,6 +94,7 @@ class MainWindow(QMainWindow):
         self.waveform.offsetChanged.connect(self.controls.offset_spin.setValue)
         self.waveform.videoMuted.connect(self.player.set_video_muted)
         self.waveform.dubMuted.connect(self.player.set_dub_muted)
+        self.waveform.gainChanged.connect(self.player.set_gain)
         # Apply initial mute state (video muted by default)
         self.player.set_video_muted(True)
 

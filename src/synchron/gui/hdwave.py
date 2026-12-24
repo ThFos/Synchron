@@ -8,7 +8,7 @@ At very high zoom the actual signal is drawn as a line.
 from __future__ import annotations
 
 import numpy as np
-from PySide6.QtCore import QPointF, QThread, Qt, Signal
+from PySide6.QtCore import QPointF, QRectF, QThread, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QPainter, QPen, QPolygonF
 
 from synchron.core.audio_processor import decode_samples, first_sound
@@ -117,6 +117,7 @@ def paint_lane(canvas, p: QPainter, peaks, dur, w, mid, lane_h, color: QColor, *
     if w <= 1 or total == 0:
         return
     amp_h = lane_h / 2.0 * 0.9
+    gain = canvas.gain["video" if peaks is canvas._video_peaks else "dub"]
     x0, x1 = span or (0, w)
     if x1 <= x0:
         return
@@ -139,6 +140,8 @@ def paint_lane(canvas, p: QPainter, peaks, dur, w, mid, lane_h, color: QColor, *
         if hi - lo < 2:
             p.restore()
             return
+        p.setClipRect(QRectF(x0, mid - amp_h, x1 - x0, 2 * amp_h), Qt.ClipOperation.IntersectClip)
+        amp_h *= gain
         si = np.arange(lo, hi)
         px = (si / (tempo * rate) + offset_s - vs) / vl * w
         py = mid - raw[lo:hi] * scale * amp_h
@@ -155,7 +158,7 @@ def paint_lane(canvas, p: QPainter, peaks, dur, w, mid, lane_h, color: QColor, *
             env = np.interp(centre, np.arange(total), raw)
     else:
         env = _envelope(levels, rate, np.clip(i0[xs], 0, total - 1), np.clip(i1[xs], 1, total))
-    env = np.minimum(env, 1.0)
+    env = np.minimum(env * gain, 1.0)
     top = mid - env * amp_h
     bot = mid + env * amp_h
     xc = xs + x0 + 0.5

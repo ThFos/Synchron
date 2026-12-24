@@ -448,6 +448,7 @@ class MainWindow(QMainWindow):
         w.offsetChanged.connect(lambda ms: self.offset_spin.setValue(ms))
         w.videoMuted.connect(self.player.set_video_muted)
         w.dubMuted.connect(self.player.set_dub_muted)
+        w.gainChanged.connect(self.player.set_gain)
         if old is not None:
             self.editor_split.replaceWidget(1, w)
             old.deleteLater()
@@ -458,6 +459,8 @@ class MainWindow(QMainWindow):
         self._set_wave_look()
         self.player.set_video_muted(True)
         self.player.set_dub_muted(False)
+        for lane in w.gains:
+            self.player.set_gain(lane, 0)
 
     def _build_welcome(self) -> QWidget:
         page = QWidget()

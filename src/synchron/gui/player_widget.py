@@ -54,6 +54,7 @@ class PreviewPlayer(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._offset_ms: float = 0.0
+        self._gain = {"video": 0, "dub": 0}      # dB
         self._tempo: float = 1.0         # audio playback-rate multiplier (FPS × stretch)
         self._seeking = False            # guard against re-entrant setPosition calls
         self._drift_hits = 0             # consecutive checks that saw a drift
@@ -105,8 +106,8 @@ class PreviewPlayer(QWidget):
         self._vol.setRange(0, 100)
         self._vol.setValue(90)
         self._vol.setMaximumWidth(120)
-        self._vol.valueChanged.connect(lambda v: self._audio_out.setVolume(v / 100))
-        self._audio_out.setVolume(0.9)
+        self._vol.valueChanged.connect(lambda _: self._set_volumes())
+        self._set_volumes()
 
         self._preview_note = QLabel(
             ui_text("Preview tempo is applied without pitch correction — export preserves pitch."))
@@ -154,9 +155,23 @@ class PreviewPlayer(QWidget):
 
     def set_video_muted(self, muted: bool) -> None:
         self._video_out.setMuted(muted)
+        self._set_volumes()
 
     def set_dub_muted(self, muted: bool) -> None:
         self._audio_out.setMuted(muted)
+        self._set_volumes()
+
+    def set_gain(self, lane: str, db: int) -> None:
+        """Make the "video" or the "dub" louder or quieter (not in the export)."""
+        self._gain[lane] = db
+        self._set_volumes()
+
+    def _set_volumes(self) -> None:
+        """Qt can't play louder than the file: next to a lane that is made louder, the other gets quieter."""
+        outs = {"video": (self._video_out, 1.0), "dub": (self._audio_out, self._vol.value() / 100)}
+        most = max([0, *(self._gain[lane] for lane, (out, _) in outs.items() if not out.isMuted())])
+        for lane, (out, volume) in outs.items():
+            out.setVolume(min(1.0, volume * 10 ** ((self._gain[lane] - most) / 20)))
 
     def set_offset(self, offset_ms: float) -> None:
         """Update the fixed ms offset and immediately resync audio if playing."""
