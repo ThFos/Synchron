@@ -224,6 +224,8 @@ CHANGELOG = [
          "On the Mac the window with the new features now has a close button."),
         ("Εικόνα της μεταγλώττισης: σωστά χρώματα και σε βίντεο 10-bit (έδειχνε πράσινες και μωβ ρίγες).",
          "The dub's video: right colours for 10-bit video too (it showed green and purple stripes)."),
+        ("Οι κυματομορφές πιάνουν πολύ λιγότερη <b>μνήμη</b>, ιδίως σε μεγάλες ταινίες.",
+         "The waveforms take much less <b>memory</b>, above all for long films."),
     ]),
     ("2.3.0", [
         ("Μεταγλώττιση <b>από βίντεο με πολλά κομμάτια ήχου</b>: διαλέγεις ποιο είναι η μεταγλώττιση (αρχικά αυτό στη "
