@@ -39,6 +39,7 @@ class Media:
     tracks: list[Track]
     subs: list[str]
     duration: float
+    size: int = 0           # bytes
 
 
 @dataclass
@@ -55,7 +56,7 @@ class ConvertSettings:
 def probe(path: str, ffprobe: str) -> Media | None:
     data = _ffprobe_json(ffprobe, path, "stream=codec_type,codec_name,profile,bit_rate,channels,channel_layout,"
                                         "sample_rate:stream_tags=language,BPS:stream_disposition=attached_pic"
-                                        ":format=duration")
+                                        ":format=duration,size")
     if data is None:
         return None
     vcodec, tracks, subs = "", [], []
@@ -71,7 +72,8 @@ def probe(path: str, ffprobe: str) -> Media | None:
                                 tags.get("language", "und")))
         elif st.get("codec_type") == "subtitle":
             subs.append(st.get("codec_name", ""))
-    return Media(path, vcodec, tracks, subs, float((data.get("format") or {}).get("duration") or 0))
+    form = data.get("format") or {}
+    return Media(path, vcodec, tracks, subs, float(form.get("duration") or 0), int(form.get("size") or 0))
 
 
 def channel_choices(codec: str) -> list[int]:

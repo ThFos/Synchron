@@ -49,6 +49,7 @@ class BatchWorker(QThread):
 
     def run(self) -> None:
         for row, job in self._jobs:
+            self.progress.emit(row, 0.0)
             out = free_name(self.output(job))
             try:
                 self.make(job, out, lambda f, r=row: self.progress.emit(r, f))

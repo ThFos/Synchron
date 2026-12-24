@@ -31,9 +31,8 @@ class ConvertWorker(BatchWorker):
         for key in (c.key, fallback):
             try:
                 cmd = convert.command(self._ffmpeg, job, dataclasses.replace(self._settings, codec=key), out)
-                # the picture is copied: about as large as the source
-                size = Path(job.path).stat().st_size if self._settings.with_picture and job.subs else 0
-                return self._exporter._run_with_progress(cmd, progress, job.duration, size)
+                return self._exporter._run_with_progress(cmd, progress, job.duration,
+                                                         job.size if self._settings.with_picture else 0)
             except FFmpegError as exc:
                 if key == fallback or not (c.apple or c.windows) or not encoder_failed(exc.details, (c.encoder,)):
                     raise

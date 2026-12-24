@@ -239,8 +239,8 @@ class Exporter:
 
     def _run_with_progress(self, cmd: list[str], cb: ProgressCb | None,
                            total: float, size: int = 0) -> None:
-        """``size``: about how many bytes it writes. With subtitles in the output it is needed instead of ``total``:
-        ffmpeg's time stands still until the next subtitle, and doesn't start before the first."""
+        """``size``: about how many bytes it writes. With subtitles or a cover in the output it is needed instead of
+        ``total``: ffmpeg's time stands still until the next subtitle, and never starts with a cover."""
         self._check_cancelled()
         proc = subprocess.Popen(
             cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
