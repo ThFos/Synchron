@@ -10,7 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QSettings, QStandardPaths, Qt, QTimer
-from PySide6.QtGui import QAction, QActionGroup, QKeySequence, QShortcut
+from PySide6.QtGui import QAction, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDoubleSpinBox, QFileDialog,
                                QFormLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QListWidget,
                                QListWidgetItem, QMainWindow, QMenu, QMessageBox, QProgressBar,
@@ -21,7 +21,6 @@ from synchron.core import codecs as ext
 from synchron.core import sync_engine
 from synchron.core.cuts import active_cuts, clipped_cuts, set_gap
 from synchron.core.ffmpeg_utils import FFmpegError, resolve_tools
-from synchron.core.scene_match import READERS
 from synchron.core.video_processor import Exporter, probe
 from synchron.gui.waveform_widget import WaveformWidget
 from synchron.gui.workers import ExportWorker, stop_jobs
@@ -297,14 +296,6 @@ class MainWindow(QMainWindow):
         self.m_view.addAction(self.a_expand)
         self.m_view.addAction(self.a_collapse)
         self.m_view.addSeparator()
-        self.m_reader = self._t(self.m_view.addMenu(""), "menu.reader", "setTitle")
-        self._reader_actions = QActionGroup(self)
-        for choice in READERS:
-            a = self._t(QAction("", self._reader_actions), "menu.reader." + choice)
-            a.setCheckable(True)
-            a.setChecked(choice == self.settings.value("scene_reader", "auto"))
-            a.triggered.connect(lambda _=False, c=choice: self.settings.setValue("scene_reader", c))
-            self.m_reader.addAction(a)
         self.m_lang = self._t(self.m_view.addMenu(""), "menu.language", "setTitle")
         self._lang_actions = {}
         for code, name in LANGS.items():
@@ -1382,8 +1373,7 @@ class MainWindow(QMainWindow):
             return
         w = SceneMatchWorker(self.tools.ffmpeg, self.profile.video_path, self.profile.audio_path,
                              self.video_info.duration, self.dub_info.duration,
-                             (self.dub_detail or {}).get("delay") or 0.0,
-                             self.settings.value("scene_reader", "auto"))
+                             (self.dub_detail or {}).get("delay") or 0.0)
         self.scene_box.watch(w)
         self._start_worker(w)
 
