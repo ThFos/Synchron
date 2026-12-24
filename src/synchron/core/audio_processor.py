@@ -5,14 +5,20 @@ import logging
 
 import numpy as np
 
-from synchron.core.ffmpeg_utils import FFmpegError, FFTools, run_capture
+from synchron.core.ffmpeg_utils import FFmpegError, FFTools, run_streaming
 
 log = logging.getLogger(__name__)
 
 
 def decode_mono(ffmpeg: str, audio_path: str, sample_rate: int = 8000, on_video_time: bool = False,
                 track: int | None = None) -> np.ndarray:
-    """Decode audio track ``track`` of ``audio_path`` (None: the one FFmpeg prefers) to mono float samples (-1..1).
+    """:func:`decode_samples` as float samples (-1..1)."""
+    return decode_samples(ffmpeg, audio_path, sample_rate, on_video_time, track).astype(np.float32) / 32768.0
+
+
+def decode_samples(ffmpeg: str, audio_path: str, sample_rate: int = 8000, on_video_time: bool = False,
+                   track: int | None = None) -> np.ndarray:
+    """Decode audio track ``track`` of ``audio_path`` (None: the one FFmpeg prefers) to mono 16-bit samples.
 
     ``on_video_time``: silence is added where the file has no sound (a track that starts later than the picture),
     so that the samples follow the video's time. Without it the first sample is time 0, as for the dub.
@@ -24,10 +30,13 @@ def decode_mono(ffmpeg: str, audio_path: str, sample_rate: int = 8000, on_video_
         "-ac", "1", "-ar", str(sample_rate), "-f", "s16le", "-",
     ]
     log.debug("Decoding waveform: %s", audio_path)
-    proc = run_capture(cmd)            # ends early when the window closes (stop_running)
-    if proc.returncode != 0 and not proc.stdout:
-        raise FFmpegError(proc.stderr.decode("utf-8", "replace")[-500:] or "waveform decode failed")
-    return np.frombuffer(proc.stdout, dtype=np.int16).astype(np.float32) / 32768.0
+    pcm = bytearray()                  # not run_capture(): its small pieces take as much memory again
+    try:
+        run_streaming(cmd, pcm.extend)          # ends early when the window closes (stop_running)
+    except FFmpegError as exc:
+        if not pcm or str(exc) == "stopped":    # else a damaged file: what could be read
+            raise
+    return np.frombuffer(pcm, dtype=np.int16, count=len(pcm) // 2)
 
 
 def first_sound(envelope: np.ndarray, rate: float) -> float | None:
