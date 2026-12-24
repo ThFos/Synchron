@@ -2079,7 +2079,7 @@ class MainWindow(QMainWindow):
         HelpDialog(self, tab).show()
 
     def show_tour(self, tours) -> None:
-        TourDialog(tours, self.theme.dark, self).open()
+        TourDialog(tours, self.theme.dark, self).show()
 
     def tour_after_update(self) -> None:
         """The new features, the first time a new version starts."""

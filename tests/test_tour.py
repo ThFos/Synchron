@@ -134,3 +134,15 @@ def test_it_speaks_the_users_language(monkeypatch, code, text):
     d = TourDialog([("2.3.0", (ONE,))], dark=False)
     assert d.text.text() == text
     d.deleteLater()
+
+
+def test_it_opens_as_a_window_that_can_be_closed(monkeypatch):
+    """A window-modal dialog is a sheet on macOS: no title bar, no close button."""
+    QApplication.instance() or QApplication([])
+    w = MainWindow(load_config())
+    w._autosave.timeout.disconnect()
+    w.show_tour(VERSIONS[:1])
+    d = w.findChild(TourDialog)
+    assert d.isVisible() and d.windowModality() == Qt.WindowModality.ApplicationModal
+    d.close()
+    w.deleteLater()

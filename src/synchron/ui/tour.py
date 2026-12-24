@@ -250,6 +250,7 @@ class TourDialog(QDialog):
                  parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self.setModal(True)             # with show(): open() makes it a sheet on macOS, without a close button
         self.setWindowTitle(tr("tour.title"))
         self.resize(940, 600)
         self._dark = dark
