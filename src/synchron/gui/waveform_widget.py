@@ -87,6 +87,7 @@ class WaveformCanvas(QWidget):
         self._dots_timer = QTimer(self)      # moves the dots of "Loading waveform..."
         self._dots_timer.setInterval(400)
         self._dots_timer.timeout.connect(self._next_dot)
+        self._span = (0, 0)                  # the pixels of the width that are being drawn
         self._colors = WaveColors()
         # a waveform that was loading fades in
         self._shown = {lane: Transition(self, self.update, ms=260, value=1.0) for lane in ("video", "dub")}
@@ -183,8 +184,12 @@ class WaveformCanvas(QWidget):
         self.update()
 
     def set_playhead(self, seconds: float) -> None:
-        self._playhead = seconds
-        self.update()
+        """Draw again only where the line was and where it is now: this comes many times a second."""
+        before, self._playhead = self._visible_x(self._playhead), seconds
+        after = self._visible_x(seconds)
+        if after != before:
+            for x in {before, after} - {None}:
+                self.update(x - 1, 0, 3, self.height())
 
     # -- zoom / pan ----------------------------------------------------------
     def zoom(self) -> float:
@@ -249,6 +254,8 @@ class WaveformCanvas(QWidget):
         w, h = self.width(), self.height()
         lane_h = h / 2
         video_mid, dub_mid = lane_h / 2, lane_h + lane_h / 2
+        area = event.rect()
+        self._span = max(0, area.left()), min(w, area.right() + 1)
 
         self._paint_grid(p, w, h, lane_h)
 
@@ -353,7 +360,7 @@ class WaveformCanvas(QWidget):
                     offset_s: float, tempo: float, span: tuple[int, int] | None = None) -> None:
         # real per-pixel maximum, antialiased (no aliasing when zoomed out, no steps when zoomed in)
         hdwave.paint_lane(self, p, peaks, dur, w, mid, lane_h, color, offset_s=offset_s, tempo=tempo,
-                           span=span)
+                           span=span or self._span)
 
     def _part_x(self, dub_s: float) -> float:
         """The pixel of a time of the cut dub, never far outside the view (Qt can't draw there)."""
@@ -372,7 +379,7 @@ class WaveformCanvas(QWidget):
             p.setOpacity(lane_opacity * opacity)
             self._paint_lane(p, self._dub_peaks, self._dub_dur, w, mid, lane_h, color, tempo=self._tempo,
                              offset_s=self._offset_ms / 1000.0 + (part.start - part.src) / self._tempo,
-                             span=(max(0, int(first)), min(w, int(last) + 1)))
+                             span=(max(self._span[0], int(first)), min(self._span[1], int(last) + 1)))
             p.restore()
 
         def tint(color: QColor, alpha: int) -> QColor:

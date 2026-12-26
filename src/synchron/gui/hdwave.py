@@ -11,7 +11,7 @@ from collections.abc import Callable
 
 import numpy as np
 from PySide6.QtCore import QPointF, QRectF, QThread, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QPainter, QPen, QPolygonF
+from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF
 
 from synchron.core.audio_processor import decode_samples, first_sound
 
@@ -108,7 +108,7 @@ def _envelope(levels, rate: float, idx0: np.ndarray, idx1: np.ndarray) -> np.nda
     return np.maximum.reduceat(arr2, pairs)[0::2]   # max over exactly [a0, a1) per pixel
 
 
-def paint_lane(canvas, p: QPainter, peaks, dur, w, mid, lane_h, color: QColor, *, offset_s, tempo, span=None):
+def paint_lane(canvas, p: QPainter, peaks, dur, w, mid, lane_h, color: QColor, *, offset_s, tempo, span):
     """``span``: draw only these pixels (first, last + 1) of the width."""
     hd = None
     store = getattr(canvas, "_hd", {})
@@ -127,7 +127,7 @@ def paint_lane(canvas, p: QPainter, peaks, dur, w, mid, lane_h, color: QColor, *
         return
     amp_h = lane_h / 2.0 * 0.9
     gain = canvas.gain["video" if peaks is canvas._video_peaks else "dub"]
-    x0, x1 = span or (0, w)
+    x0, x1 = span
     if x1 <= x0:
         return
     x = np.arange(x0, x1 + 1, dtype=np.float64)
@@ -168,15 +168,9 @@ def paint_lane(canvas, p: QPainter, peaks, dur, w, mid, lane_h, color: QColor, *
     else:
         env = _envelope(levels, rate, np.clip(i0[xs], 0, total - 1), np.clip(i1[xs], 1, total))
     env = np.minimum(env * gain, 1.0)
-    top = mid - env * amp_h
-    bot = mid + env * amp_h
-    xc = xs + x0 + 0.5
-    pts = [QPointF(a, b) for a, b in zip(xc.tolist(), top.tolist())]
-    pts += [QPointF(a, b) for a, b in zip(xc[::-1].tolist(), bot[::-1].tolist())]
-    fill = QColor(color)
     p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(QBrush(fill))
-    p.drawPolygon(QPolygonF(pts))
-    p.setPen(QPen(QColor(fill.red(), fill.green(), fill.blue(), 255), 0.8))
-    p.drawLine(QPointF(float(xc[0]), mid), QPointF(float(xc[-1]), mid))
+    p.setBrush(color)
+    # a column for each pixel, never thinner than the line in the middle: one polygon takes 10 times longer
+    half = np.maximum(env * amp_h, 0.4)
+    p.drawRects([QRectF(a, mid - b, 1, 2 * b) for a, b in zip((xs + x0).tolist(), half.tolist())])
     p.restore()
