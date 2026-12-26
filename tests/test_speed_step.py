@@ -5,12 +5,12 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from synchron.ui.widgets import SpeedSpin
+from synchron.ui.widgets import ShiftSpin
 
 
 def test_arrows_and_shift_arrows():
     QApplication.instance() or QApplication([])
-    s = SpeedSpin()
+    s = ShiftSpin()
     s.setRange(0.25, 4.0)
     s.setDecimals(5)
     s.setSingleStep(0.0001)

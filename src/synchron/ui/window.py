@@ -31,7 +31,7 @@ from synchron.persistence import project_store as ps
 from .cuts import (BlackDetectWorker, CutPreviewWorker, cleanup_previews, player_offset_ms, preview_path, preview_plan,
                    src_at_video)
 from synchron.gui.hdwave import HDWorker
-from .dub_picture import DubPicture, DubPictureBar, DubPlace, Hold, dub_place
+from .dub_picture import DubPicture, DubPictureBar, DubPlace, Hold, USUAL_OPACITY, dub_place
 from .export_dialog import (DUB_LANGS, ask_file, ask_settings, last_choice, outcome, remember_choice,
                             video_settings)
 from .help import HelpDialog
@@ -47,7 +47,7 @@ from .timeline import TimelineFilter
 from .updates import Updates
 from synchron.i18n import IS_MAC, IS_WIN, LANGS, lang, relabel, tr
 from .widgets import (Button, ComboBox, CutRow, ElidedLabel, ExportArrow, ExportButton, FadeAway, FileCard, Section,
-                      SpeedSpin, Switch, ToolButton, hint, set_label_icon)
+                      ShiftSpin, Switch, ToolButton, hint, set_label_icon)
 
 log = logging.getLogger(__name__)
 
@@ -410,6 +410,7 @@ class MainWindow(QMainWindow):
         self.main_split.addWidget(right)
         self.main_split.setStretchFactor(0, 1)
         self.main_split.setSizes([800, 440])
+        self.main_split.setFocusPolicy(Qt.FocusPolicy.ClickFocus)   # a click outside a box ends the typing in it
         self.setCentralWidget(self.main_split)
 
         self.player.positionChanged.connect(self._on_position)
@@ -418,9 +419,9 @@ class MainWindow(QMainWindow):
     def _build_picture(self) -> QWidget:
         """The player, and under it the option to show the dub's own picture."""
         try:
-            percent = int(self.settings.value("dub_picture_opacity", 40))
+            percent = int(self.settings.value("dub_picture_opacity", USUAL_OPACITY))
         except (TypeError, ValueError):
-            percent = 40
+            percent = USUAL_OPACITY
         self._hold: Hold | None = None
         self.dub_bar = DubPictureBar(self.settings.value("dub_picture", "false") == "true", percent)
         self.dub_bar.toggled.connect(self._on_dub_picture)
@@ -542,7 +543,7 @@ class MainWindow(QMainWindow):
 
     def _build_offset_section(self) -> Section:
         s = self.offset_section = self._section("offset", "sec.offset")
-        self.offset_spin = QDoubleSpinBox()
+        self.offset_spin = ShiftSpin()
         self.offset_spin.setObjectName("Big")
         self.offset_spin.setRange(-36_000_000, 36_000_000)
         self.offset_spin.setDecimals(1)
@@ -550,6 +551,7 @@ class MainWindow(QMainWindow):
         self.offset_spin.setSuffix(" ms")
         self.offset_spin.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.offset_spin.setKeyboardTracking(False)
+        self._t(self.offset_spin, "off.tip", "setToolTip")
         self.offset_spin.valueChanged.connect(lambda _: self._on_change())
         self.frames_lbl = hint()
         self.frames_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -665,7 +667,7 @@ class MainWindow(QMainWindow):
         st = self._section("stretch", "sec.stretch", expanded=False, nested=True)
         self.str_enable = self._t(Switch(), "str.enable")
         self.str_enable.toggled.connect(lambda _: self._on_change())
-        self.str_factor = SpeedSpin()
+        self.str_factor = ShiftSpin()
         self.str_factor.setRange(0.25, 4.0)
         self.str_factor.setDecimals(5)
         self.str_factor.setSingleStep(0.0001)

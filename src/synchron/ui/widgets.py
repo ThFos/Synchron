@@ -483,7 +483,7 @@ class FadeAway(QWidget):
         p.end()
 
 
-class SpeedSpin(QDoubleSpinBox):
+class ShiftSpin(QDoubleSpinBox):
     """Spin box whose arrows (keys, buttons, wheel) step 10 times more with Shift held."""
 
     def stepBy(self, steps: int) -> None:  # noqa: N802

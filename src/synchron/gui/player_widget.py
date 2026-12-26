@@ -39,6 +39,19 @@ class SeekSlider(QSlider):
         super().mousePressEvent(e)      # the handle is now under the mouse: holding it drags as usual
 
 
+class ResetSlider(QSlider):
+    """Horizontal slider that a double click takes back to its usual value."""
+
+    def __init__(self, low: int, high: int, usual: int) -> None:
+        super().__init__(Qt.Orientation.Horizontal)
+        self._usual = usual
+        self.setRange(low, high)
+        self.setValue(usual)
+
+    def mouseDoubleClickEvent(self, e) -> None:  # noqa: N802
+        self.setValue(self._usual)
+
+
 class PreviewPlayer(QWidget):
     """Plays video (muted) and the dub audio together, applying offset + tempo.
 
@@ -103,9 +116,7 @@ class PreviewPlayer(QWidget):
         self._seek_slider = self.slider_class(Qt.Orientation.Horizontal)
         self._seek_slider.sliderMoved.connect(self.seek_ms)
 
-        self._vol = QSlider(Qt.Orientation.Horizontal)
-        self._vol.setRange(0, 100)
-        self._vol.setValue(90)
+        self._vol = ResetSlider(0, 100, 90)
         self._vol.setMaximumWidth(120)
         self._vol.valueChanged.connect(lambda _: self._set_volumes())
         self._set_volumes()

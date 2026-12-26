@@ -145,6 +145,6 @@ class Player(PreviewPlayer):
         """Draw the icons and texts again, after a change of theme or language."""
         self._show_playing(self._playing)
         self._refresh_volume()
-        self._vol.setToolTip(tr("pl.volume"))
+        self._vol.setToolTip(tr("pl.volume.tip"))
         self._vol.setAccessibleName(tr("pl.volume"))
         self._seek_slider.setAccessibleName(tr("pl.time"))

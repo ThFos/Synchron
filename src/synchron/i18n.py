@@ -126,6 +126,7 @@ T: dict[str, tuple[str, str]] = {
     # offset
     "off.label": ("Μετατόπιση", "Offset"),
     "off.frames": ("= {f} καρέ στα {fps} fps", "= {f} frames @ {fps} fps"),
+    "off.tip": ("Βελάκια: ±1 ms · με Shift: ±10 ms", "Arrows: ±1 ms · with Shift: ±10 ms"),
     "off.hint": ("Θετικό: η μεταγλώττιση ξεκινά αργότερα · Αρνητικό: νωρίτερα.\n"
                  "Μπορείς και να σύρεις την κάτω κυματομορφή (μεταγλώττιση) με το ποντίκι.",
                  "Positive: the dub starts later · Negative: earlier.\n"
@@ -164,6 +165,7 @@ T: dict[str, tuple[str, str]] = {
     "pl.play": ("Αναπαραγωγή (Space)", "Play (Space)"),
     "pl.pause": ("Παύση (Space)", "Pause (Space)"),
     "pl.volume": ("Ένταση μεταγλώττισης", "Dub volume"),
+    "pl.volume.tip": ("Ένταση μεταγλώττισης · διπλό κλικ: η αρχική", "Dub volume · double click: the usual one"),
     "pl.time": ("Χρόνος βίντεο", "Video time"),
     "off.lock.tip": ("Όταν είναι κλειδωμένο, το σύρσιμο στην κυματομορφή δεν αλλάζει τη μετατόπιση\n"
                      "(μόνο μετακινεί τη θέση αναπαραγωγής). Κουμπιά και πλήκτρα δουλεύουν κανονικά. Πλήκτρο: L",
@@ -331,8 +333,10 @@ T: dict[str, tuple[str, str]] = {
                         "Shows the dub's video at the top right. Click it to lay it see-through over the original; "
                         "click again to put it back in the corner"),
     "dubpic.opacity": ("Αδιαφάνεια", "Opacity"),
-    "dubpic.opacity.tip": ("Πόσο φαίνεται η εικόνα της μεταγλώττισης όταν είναι μπροστά από το αρχικό",
-                           "How strongly the dub's video shows when it lies over the original"),
+    "dubpic.opacity.tip": ("Πόσο φαίνεται η εικόνα της μεταγλώττισης όταν είναι μπροστά από το αρχικό · "
+                           "διπλό κλικ: η αρχική τιμή",
+                           "How strongly the dub's video shows when it lies over the original · "
+                           "double click: the usual value"),
     "cut.none": ("Δεν υπάρχουν κοψίματα.", "No cuts yet."),
     "cut.gap": ("Κενό", "Gap"),
     "cut.goto": ("Μετάβαση σε αυτό το σημείο", "Go to this point"),

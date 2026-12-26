@@ -10,10 +10,11 @@ from dataclasses import dataclass
 from PySide6.QtCore import QObject, QRectF, QSize, QSizeF, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QColor, QImage, QPainter, QPen
 from PySide6.QtMultimedia import QMediaPlayer, QVideoFrame, QVideoSink
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QSizePolicy, QSlider, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QSizePolicy, QWidget
 
 from synchron.core.ffmpeg_utils import run_streaming
 from synchron.core.hdr import HDR_FILTER
+from synchron.gui.player_widget import ResetSlider
 from synchron.i18n import IS_MAC, tr
 
 from .cuts import src_at_video
@@ -33,6 +34,7 @@ _KEY_PICTURES_S = 6.0       # recordings have one every 0.5-4 s
 _INDEXED = (".mkv", ".mp4", ".m4v", ".mov", ".webm")    # ffmpeg jumps to the key picture before the place
 _INDEXED_S = 0.5            # enough there: an mp4 counts a little differently
 _MARGIN = 10
+USUAL_OPACITY = 40          # percent
 
 
 # ---------------------------------------------------------------- which picture belongs where
@@ -378,8 +380,7 @@ class DubPictureBar(QWidget):
         self.switch = Switch()
         self.switch.setChecked(on)
         self.label = QLabel()
-        self.slider = QSlider(Qt.Orientation.Horizontal)
-        self.slider.setRange(5, 100)
+        self.slider = ResetSlider(5, 100, USUAL_OPACITY)
         self.slider.setValue(percent)
         self.slider.setFixedWidth(110)
         self.value = QLabel()
