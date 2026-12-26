@@ -191,15 +191,17 @@ class BlackDetectWorker(QThread):
 
     RE = re.compile(r"black_start:\s*([\d.]+)\s+black_end:\s*([\d.]+)\s+black_duration:\s*([\d.]+)")
 
-    def __init__(self, ffmpeg: str, video: str, duration: float, min_len: float = 0.5):
+    def __init__(self, ffmpeg: str, video: str, duration: float, min_len: float = 0.5,
+                 start: float = 0.0):
         super().__init__()
         self.ffmpeg, self.video, self.duration, self.min_len = ffmpeg, video, duration, min_len
+        self.start_s = start                    # see ``codecs.lost_start``
         self._proc = None
         self._cancelled = False
 
     def run(self) -> None:
-        cmd = [self.ffmpeg, "-hide_banner", "-nostats", "-i", self.video, "-an", "-sn", "-dn",
-               "-vf", f"scale=320:-2,blackdetect=d={self.min_len}:pic_th=0.97:pix_th=0.10",
+        cmd = [self.ffmpeg, "-hide_banner", "-nostats", "-itsoffset", f"{self.start_s:.6f}", "-i", self.video,
+               "-an", "-sn", "-dn", "-vf", f"scale=320:-2,blackdetect=d={self.min_len}:pic_th=0.97:pix_th=0.10",
                "-progress", "pipe:1", "-f", "null", "-"]
         found = []
         try:

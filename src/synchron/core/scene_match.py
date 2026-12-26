@@ -86,8 +86,10 @@ class SceneMatch:
 
 # ---------------------------------------------------------------- pictures
 def read_pictures(ffmpeg: str, path: str, on_seconds: Callable[[float], None] = lambda s: None,
-                  cancelled: Callable[[], bool] = lambda: False, gpu: bool = False) -> np.ndarray:
-    """(n, _H, _W) grey pictures; picture k is what the file shows at k / FPS seconds."""
+                  cancelled: Callable[[], bool] = lambda: False, gpu: bool = False,
+                  start: float = 0.0) -> np.ndarray:
+    """(n, _H, _W) grey pictures; picture k is what the file shows at k / FPS seconds. ``start``: see
+    ``codecs.lost_start``."""
     size = _W * _H
     data = bytearray()
 
@@ -95,7 +97,7 @@ def read_pictures(ffmpeg: str, path: str, on_seconds: Callable[[float], None] = 
         data.extend(chunk)
         on_seconds(len(data) / size / FPS)
 
-    run_streaming(_command(ffmpeg, path, gpu), add, cancelled)
+    run_streaming(_command(ffmpeg, path, gpu, ("-itsoffset", f"{start:.6f}")), add, cancelled)
     n = len(data) // size
     return np.frombuffer(data, np.uint8, n * size).reshape(n, _H, _W)
 
@@ -418,17 +420,18 @@ def fps_pair(tempo: float, video_fps: float) -> tuple[float, float] | None:
 def compare_scenes(ffmpeg: str, video_path: str, dub_path: str, video_s: float, dub_s: float,
                    dub_delay: float = 0.0, on_progress: Callable[[float], None] = lambda f: None,
                    cancelled: Callable[[], bool] = lambda: False, reader: str = "auto",
-                   on_reader: Callable[[str], None] = lambda name: None) -> SceneMatch:
+                   on_reader: Callable[[str], None] = lambda name: None,
+                   starts: tuple[float, float] = (0.0, 0.0)) -> SceneMatch:
     """Read both videos and compare them; ``on_progress`` gets 0..1. ``reader``: one of ``READERS``; ``on_reader`` gets
-    the one that reads now ("auto": it is being chosen)."""
+    the one that reads now ("auto": it is being chosen). ``starts``: ``codecs.lost_start`` of each."""
     total = max(1.0, video_s + dub_s)
     reading = 0.9                                        # share of the time spent on reading
 
-    def read(path: str, seconds: float, before: float) -> np.ndarray:
+    def read(path: str, seconds: float, before: float, start: float) -> np.ndarray:
         def pictures(gpu: bool) -> np.ndarray:
             on_reader("gpu" if gpu else "cpu")
             return features(read_pictures(ffmpeg, path, lambda s: on_progress(min(1.0, (before + s) / total) * reading),
-                                          cancelled, gpu))
+                                          cancelled, gpu, start))
         on_reader(reader)
         if reader == "cpu" or reader == "auto" and not gpu_is_faster(ffmpeg, path, seconds, cancelled):
             return pictures(False)
@@ -439,6 +442,6 @@ def compare_scenes(ffmpeg: str, video_path: str, dub_path: str, video_s: float, 
                 raise
             log.info("Reading on the processor instead: %s", exc)
             return pictures(False)
-    v = read(video_path, video_s, 0.0)
-    d = read(dub_path, dub_s, video_s)
+    v = read(video_path, video_s, 0.0, starts[0])
+    d = read(dub_path, dub_s, video_s, starts[1])
     return match_features(v, d, dub_delay, lambda f: on_progress(reading + f * (1 - reading)), cancelled)

@@ -184,7 +184,7 @@ def test_the_faster_way_to_read_is_found(monkeypatch, cpu_s, gpu_s, faster):
 def test_the_processor_reads_what_the_graphics_card_cannot(monkeypatch):
     used = []
 
-    def read(ffmpeg, path, on_seconds, cancelled, gpu):
+    def read(ffmpeg, path, on_seconds, cancelled, gpu, start=0.0):
         if gpu:
             raise FFmpegError("hardware decoding failed")
         return np.zeros((500, sm._H, sm._W), np.uint8)

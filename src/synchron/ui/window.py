@@ -195,6 +195,9 @@ class MainWindow(QMainWindow):
     def _ffprobe(self) -> str:
         return self.tools.ffprobe if self.tools else "ffprobe"
 
+    def _lost_start(self, path: str, stream: str) -> float:
+        return ext.lost_start(path, self._ffprobe, stream)
+
     def _t(self, obj, key: str, method: str = "setText"):
         self._tr.append((obj, key, method))
         return obj
@@ -1313,7 +1316,8 @@ class MainWindow(QMainWindow):
         self.black_progress.setValue(0)
         self.black_lbl.setText(tr("cut.detecting", p=0))
         self.detect_btn.setEnabled(False)
-        w = BlackDetectWorker(self.tools.ffmpeg, self.profile.video_path, self.video_info.duration)
+        w = BlackDetectWorker(self.tools.ffmpeg, self.profile.video_path, self.video_info.duration,
+                              start=self._lost_start(self.profile.video_path, "v:0"))
         w.progress.connect(lambda f: (self.black_progress.setValue(int(f * 100)),
                                       self.black_lbl.setText(tr("cut.detecting", p=int(f * 100)))))
         w.done.connect(self._on_black_done)
@@ -1378,7 +1382,9 @@ class MainWindow(QMainWindow):
         w = SceneMatchWorker(self.tools.ffmpeg, self.profile.video_path, self.profile.audio_path,
                              self.video_info.duration, self.dub_info.duration,
                              (self.dub_detail or {}).get("delay") or 0.0,
-                             self.settings.value("scene_reader", "auto"))
+                             self.settings.value("scene_reader", "auto"),
+                             (self._lost_start(self.profile.video_path, "v:0"),
+                              self._lost_start(self.profile.audio_path, "v:0")))
         self.scene_box.watch(w)
         self._start_worker(w)
 
@@ -1545,7 +1551,8 @@ class MainWindow(QMainWindow):
         if not self.tools:
             return
         w = HDWorker(self.tools.ffmpeg, path, self.wf_rate, on_video_time=video,
-                     track=self.profile.video_audio_track if video else self.profile.audio_track)
+                     track=self.profile.video_audio_track if video else self.profile.audio_track,
+                     start=self._lost_start(path, f"a:{self.profile.video_audio_track}") if video else 0.0)
         lane = "video" if video else "dub"
 
         def on_done(hd):

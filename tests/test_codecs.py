@@ -247,7 +247,7 @@ def test_build_command_copies_and_compensates_delay(exporter, dub, monkeypatch):
     dub(info("ac3", delay=0.5))
     monkeypatch.setattr(C, "probe_video", lambda path, ffprobe, track=0: {"vcodec": "h264", "audio": [], "subs": []})
     cmd = C.build_command(exporter, profile(container="mkv", audio_codec="auto"), "o.mkv", None)
-    assert ["-ss", "0.200"] == cmd[cmd.index("d.ac3") - 3:cmd.index("d.ac3") - 1]   # 300 ms - 500 ms
+    assert ["-itsoffset", "-0.200"] == cmd[cmd.index("d.ac3") - 3:cmd.index("d.ac3") - 1]   # 300 ms - 500 ms
 
 
 # ------------------------------------------------------------------ ffmpeg helpers

@@ -18,15 +18,17 @@ def decode_mono(ffmpeg: str, audio_path: str, sample_rate: int = 8000, on_video_
 
 
 def decode_samples(ffmpeg: str, audio_path: str, sample_rate: int = 8000, on_video_time: bool = False,
-                   track: int | None = None, cancelled: Callable[[], bool] = lambda: False) -> np.ndarray:
+                   track: int | None = None, cancelled: Callable[[], bool] = lambda: False,
+                   start: float = 0.0) -> np.ndarray:
     """Decode audio track ``track`` of ``audio_path`` (None: the one FFmpeg prefers) to mono 16-bit samples.
 
     ``on_video_time``: silence is added where the file has no sound (a track that starts later than the picture),
     so that the samples follow the video's time. Without it the first sample is time 0, as for the dub.
+    ``start``: see ``codecs.lost_start``.
     Ends early, raising FFmpegError, when ``cancelled()`` turns true.
     """
     cmd = [
-        ffmpeg, "-v", "error", "-i", audio_path, "-vn", "-sn", "-dn",
+        ffmpeg, "-v", "error", "-itsoffset", f"{start:.6f}", "-i", audio_path, "-vn", "-sn", "-dn",
         *(["-map", f"0:a:{track}"] if track is not None else []),
         *(["-af", "aresample=async=1:first_pts=0"] if on_video_time else []),
         "-ac", "1", "-ar", str(sample_rate), "-f", "s16le", "-",

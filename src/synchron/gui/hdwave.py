@@ -53,8 +53,8 @@ def _blockmax(a: np.ndarray, k: int) -> np.ndarray:
 
 
 def decode(ffmpeg: str, path: str, rate: int, on_video_time: bool = False, track: int | None = None,
-           cancelled: Callable[[], bool] = lambda: False) -> HD:
-    return HD(decode_samples(ffmpeg, path, rate, on_video_time, track, cancelled), rate)
+           start: float = 0.0, cancelled: Callable[[], bool] = lambda: False) -> HD:
+    return HD(decode_samples(ffmpeg, path, rate, on_video_time, track, cancelled, start), rate)
 
 
 class HDWorker(QThread):
@@ -62,9 +62,9 @@ class HDWorker(QThread):
     failed = Signal(str)
 
     def __init__(self, ffmpeg: str, path: str, rate: int, on_video_time: bool = False,
-                 track: int | None = None):
+                 track: int | None = None, start: float = 0.0):
         super().__init__()
-        self.args = (ffmpeg, path, rate, on_video_time, track)
+        self.args = (ffmpeg, path, rate, on_video_time, track, start)
         self._stopped = False
 
     def stop(self) -> None:

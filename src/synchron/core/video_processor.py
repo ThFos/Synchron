@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import threading
 from collections.abc import Callable
+from itertools import pairwise
 from pathlib import Path
 
 from synchron import APP_NAME
@@ -188,6 +189,8 @@ class Exporter:
             cmd += ["-c:a:0", ex.audio_codec, "-b:a:0", ex.audio_bitrate or "192k"]
         elif copy_dub:
             cmd += ["-c:a:0", "copy"]
+            if audio.shift_ms < 0:
+                cmd += ["-copypriorss:a:0", "0"]        # without what is now before the beginning
         else:
             cmd += ["-c:a:0", audio.encoder, *audio.args]
         cmd += ["-metadata:s:a:0", "title=Dubbed", "-metadata:s:a:0", f"language={ex.dub_language or 'und'}",
@@ -211,6 +214,9 @@ class Exporter:
             cmd += ["-movflags", "+faststart"]
         elif ex.container == "wav":
             cmd += ["-rf64", "auto"]                # a plain WAV stops at 4 GB
+        used = [m[2:].rstrip("?").lower() for option, m in pairwise(cmd) if option == "-map" and m.startswith("0:")]
+        i = cmd.index("-i")
+        cmd[i:i] = _shift_args(codecs.lost_start(profile.video_path, self._tools.ffprobe, *used) * 1000)
         cmd += ["-progress", "pipe:1", "-nostats", output]
         return cmd
 
@@ -359,8 +365,5 @@ def _quality_args(encoder: str, crf: str) -> list[str]:
 
 
 def _shift_args(offset_ms: float) -> list[str]:
-    """Input options that delay (+) or advance (-) a stream-copied dub."""
-    s = offset_ms / 1000.0
-    if abs(s) < 0.0005:
-        return []
-    return ["-itsoffset", f"{s:.3f}"] if s > 0 else ["-ss", f"{-s:.3f}"]
+    """Input options that make a file start later (+) or earlier (-)."""
+    return ["-itsoffset", f"{offset_ms / 1000:.3f}"] if abs(offset_ms) >= 0.5 else []
