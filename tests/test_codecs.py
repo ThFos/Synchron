@@ -184,7 +184,10 @@ def test_original_tracks():
 
 
 def test_subtitle_args():
-    assert C.subtitle_args(VINFO, "mkv") == ["-map", "0:s?", "-c:s", "copy", "-map", "0:t?", "-c:t", "copy"]
+    fonts = ["-map", "0:t?", "-c:t", "copy"]
+    assert C.subtitle_args(VINFO, "mkv") == ["-map", "0:s:0", "-map", "0:s:1", "-c:s", "copy", *fonts]
+    assert C.subtitle_args({"subs": ["dvb_teletext", "mov_text"]}, "mkv") == \
+        ["-map", "0:s:1", "-c:s", "copy", "-c:s:0", "srt", *fonts]      # MKV can't hold them as they are
     assert C.subtitle_args(VINFO, "mp4") == ["-map", "0:s:0", "-c:s", "mov_text"]   # text subs only
     assert C.subtitle_args({"subs": []}, "mkv") == []
 

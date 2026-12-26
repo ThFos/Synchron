@@ -108,6 +108,7 @@ FROM_DUB = {
 MP4_COPY = {"aac", "mp3", "mp2", "ac3", "eac3", "dts", "opus", "flac", "alac"}
 MP4_VIDEO_OK = {"h264", "hevc", "mpeg4", "mpeg2video", "mpeg1video", "av1", "vp9", "mjpeg", "vc1"}
 TEXT_SUBS = {"subrip", "srt", "ass", "ssa", "mov_text", "webvtt", "text"}
+MKV_SUBS = TEXT_SUBS | {"hdmv_pgs_subtitle", "hdmv_text_subtitle", "dvd_subtitle", "dvb_subtitle", "arib_caption"}
 FALLBACK = "eac3"
 # Files with only the dub's sound -> the one codec they hold (None: any, as chosen for the video).
 SOUND_FILES = {"wav": "pcm24", "mp3": "mp3", "mka": None}
@@ -522,16 +523,17 @@ def original_tracks(vinfo: dict, container: str) -> list[TrackOut]:
 
 
 def subtitle_args(vinfo: dict, container: str) -> list[str]:
-    """Keep the video's subtitles (and fonts): all of them in MKV, the text ones in MP4."""
-    subs = vinfo["subs"]
-    if not subs:
+    """Keep the subtitles that the container can hold, e.g. not a broadcast's teletext or pictures in MP4, and in MKV
+    also the fonts. MP4's own kind of text becomes SRT in MKV."""
+    mp4 = is_mp4(container)
+    kept = [(i, sc) for i, sc in enumerate(vinfo["subs"]) if sc in (TEXT_SUBS if mp4 else MKV_SUBS)]
+    if not kept:
         return []
-    if not is_mp4(container):
-        return ["-map", "0:s?", "-c:s", "copy", "-map", "0:t?", "-c:t", "copy"]
-    text = [i for i, sc in enumerate(subs) if sc in TEXT_SUBS]
-    if not text:
-        return []
-    return [x for i in text for x in ("-map", f"0:s:{i}")] + ["-c:s", "mov_text"]
+    args = [x for i, _ in kept for x in ("-map", f"0:s:{i}")] + ["-c:s", "mov_text" if mp4 else "copy"]
+    if mp4:
+        return args
+    srt = [x for n, (_, sc) in enumerate(kept) if sc == "mov_text" for x in (f"-c:s:{n}", "srt")]
+    return [*args, *srt, "-map", "0:t?", "-c:t", "copy"]
 
 
 # --- the export itself (Exporter.export / Exporter.build_command call these) -------------------
