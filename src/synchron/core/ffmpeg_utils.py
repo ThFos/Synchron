@@ -230,20 +230,17 @@ def has_filter(ffmpeg: str, name: str) -> bool:
     return f" {name} " in run([ffmpeg, "-hide_banner", "-filters"], check=False).stdout
 
 
+def hwaccel_choices(ffmpeg: str, preference: str) -> list[str]:
+    """What to encode the video with, in this order until one can be opened: that this FFmpeg knows an encoder doesn't
+    mean that the computer has the graphics card for it. "none", the processor, is always the last."""
+    wanted = HWACCEL_ENCODERS if preference == "auto" else (preference,)
+    avail = available_encoders(ffmpeg) if preference != "none" else ()
+    return [name for name in wanted if name in avail] + ["none"]
+
+
 def pick_hwaccel(ffmpeg: str, preference: str) -> str | None:
-    """Resolve the configured hwaccel preference to a usable encoder name."""
-    if preference == "none":
-        return None
-    avail = available_encoders(ffmpeg)
-    if preference == "auto":
-        for name in ("nvenc", "qsv", "videotoolbox", "amf"):
-            if name in avail:
-                return HWACCEL_ENCODERS[name]
-        return None
-    if preference in avail:
-        return HWACCEL_ENCODERS[preference]
-    log.warning("Requested hwaccel '%s' unavailable; falling back to software.", preference)
-    return None
+    """The encoder of the first of the ``hwaccel_choices`` (None: the processor)."""
+    return HWACCEL_ENCODERS.get(hwaccel_choices(ffmpeg, preference)[0])
 
 
 def atempo_chain(tempo: float) -> list[str]:

@@ -20,7 +20,9 @@ import sys
 from dataclasses import dataclass, field
 
 from synchron.core.cuts import active_cuts
-from synchron.core.ffmpeg_utils import ExportCancelled, FFmpegError, encoder_failed, ffprobe_json, pick_hwaccel
+from synchron.core.ffmpeg_utils import (
+    HWACCEL_ENCODERS, ExportCancelled, FFmpegError, encoder_failed, ffprobe_json, hwaccel_choices,
+)
 from synchron.core.hdr import HDR_CURVES
 
 log = logging.getLogger(__name__)
@@ -567,24 +569,25 @@ def hevc_encoder(h264_encoder: str) -> str:
 
 
 def export(exporter, profile, output, progress_cb=None, total_duration=0.0):
-    """Export; if the hardware video encoder can't be opened, do it again on the CPU."""
+    """Export; if a hardware video encoder can't be opened, do it again with the next one, or on the processor."""
     exporter.last_notes = {}
-    try:
-        return _export_audio(exporter, profile, output, progress_cb, total_duration)
-    except ExportCancelled:
-        raise
-    except Exception as exc:
-        ex = profile.export
-        if not ex.transcode_video or (ex.hwaccel or "auto") == "none":
+    ex, failed = profile.export, None
+    for choice in hwaccel_choices(exporter._tools.ffmpeg, (ex.hwaccel or "auto") if ex.transcode_video else "none"):
+        try:
+            out = _export_audio(exporter, dataclasses.replace(
+                profile, export=dataclasses.replace(ex, hwaccel=choice)), output, progress_cb, total_duration)
+        except ExportCancelled:
             raise
-        hw = pick_hwaccel(exporter._tools.ffmpeg, ex.hwaccel or "auto")
-        if not hw or not encoder_failed(_details(exc), (hw, hevc_encoder(hw))):
-            raise                                    # a different problem: report it as it is
-        log.warning("%s could not be opened (%s); encoding the video on the CPU", hw, str(exc)[-300:])
-        out = _export_audio(exporter, dataclasses.replace(profile, export=dataclasses.replace(ex, hwaccel="none")),
-                            output, progress_cb, total_duration)
-        exporter.last_notes["video_fallback"] = hw
-        return out
+        except Exception as exc:
+            hw = HWACCEL_ENCODERS.get(choice)
+            if not hw or not encoder_failed(_details(exc), (hw, hevc_encoder(hw))):
+                raise                                    # a different problem: report it as it is
+            log.warning("%s could not be opened: %s", hw, str(exc)[-300:])
+            failed = hw
+        else:
+            if failed and choice == "none":
+                exporter.last_notes["video_fallback"] = failed
+            return out
 
 
 def _export_audio(exporter, profile, output, progress_cb=None, total_duration=0.0):

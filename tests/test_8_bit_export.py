@@ -9,7 +9,7 @@ import subprocess
 import numpy as np
 import pytest
 
-from synchron.core import codecs, video_processor
+from synchron.core import codecs, ffmpeg_utils, video_processor
 from synchron.core.ffmpeg_utils import FFTools, has_filter
 from synchron.core.video_processor import Exporter, probe
 from synchron.models import ExportSettings, SyncProfile
@@ -88,8 +88,8 @@ def test_a_video_that_names_only_the_curve_gets_the_other_names(tmp_path):
 
 
 def test_a_card_that_cannot_make_hevc_leaves_it_to_the_processor(tmp_path, monkeypatch):
-    monkeypatch.setattr(codecs, "pick_hwaccel", lambda *_: "h264_missing")
-    monkeypatch.setattr(video_processor, "pick_hwaccel", lambda _, choice: choice != "none" and "h264_missing")
+    monkeypatch.setitem(ffmpeg_utils.HWACCEL_ENCODERS, "nvenc", "h264_missing")
+    monkeypatch.setattr(ffmpeg_utils, "available_encoders", lambda _: {"nvenc"})
     frame = exported(tmp_path, "smpte2084", to_sdr=False, hwaccel="auto")
     assert (frame["pix_fmt"], frame["color_transfer"]) == ("yuv420p10le", "smpte2084")
 
