@@ -126,7 +126,7 @@ def cut_filter(cuts, tempo: float, input_label: str = "0:a") -> str:
         trim = f"atrim=start={a:.6f}" + (f":end={b:.6f}" if b is not None else "")
         chain = f"{src}{trim},asetpts=PTS-STARTPTS"
         if silence and i == 0:
-            chain += f",adelay={silence * 1000:.3f}:all=1"
+            chain += f",adelay={silence * 1000:.3f}:all=1,asetpts=N/SR/TB"      # adelay leaves the time unset
         if pad > 0:
             chain += f",apad=pad_dur={pad:.6f}"
         chain += f"[s{i}]"
