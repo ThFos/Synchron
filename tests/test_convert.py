@@ -25,6 +25,11 @@ def test_downmix():
     assert "channelmap=channel_layout=5.1" in cmd           # the file doesn't name its layout: encoders refuse it
 
 
+def test_ac3_is_read_at_full_level():
+    cmd = C.command("ffmpeg", C.Media("film.mkv", "h264", [track("ac3", 448)], [], 0.0), C.ConvertSettings("flac"), "o")
+    assert cmd[cmd.index("-drc_scale") + 1] == "0" and cmd.index("-drc_scale") < cmd.index("-i")
+
+
 def test_channel_choices():
     assert C.channel_choices("flac") == [8, 6, 2, 1]
     assert C.channel_choices("ac3") == [6, 2, 1]
