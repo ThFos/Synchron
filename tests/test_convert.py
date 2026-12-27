@@ -77,6 +77,13 @@ def test_subtitles_stay_with_the_picture_and_the_films_title_not_with_the_audio_
     assert "0:s:0" not in audio and audio[audio.index("-map_metadata:g") + 1] == "-1"
 
 
+def test_a_cover_does_not_become_a_video_in_mkv():
+    def pictures(name):
+        cmd = C.command("ffmpeg", C.Media(name, "h264", [track("aac", 256)], [], 0.0), C.ConvertSettings(), "o")
+        return cmd[cmd.index("-map") + 1]
+    assert pictures("film.mkv") == "0:V?" and pictures("film.mp4") == "0:v?"       # MP4 keeps it as a cover
+
+
 @pytest.mark.skipif(not (FFMPEG and FFPROBE), reason="needs ffmpeg")
 def test_real_conversion(tmp_path):
     src, out = tmp_path / "v.mkv", tmp_path / "o.mkv"
