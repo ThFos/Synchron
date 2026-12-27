@@ -26,6 +26,10 @@ def test_only_long_silent_parts_are_unsure():
     assert unsure_parts(sound, 1100) == [(319, 350), (899, 1100)]
 
 
+def test_a_long_scene_that_only_the_video_has_is_not_silent():
+    assert not unsure_parts(match(1, [(400, 300.0)], [(0, 395), (705, 1000)]), 1000)
+
+
 def test_the_scenes_are_not_read_without_need():
     sound = match(1, [(300, 2.0)], [(0, 1000)])
     m = compare_both(lambda: sound, lambda: pytest.fail("not needed"), 1000, 1000)

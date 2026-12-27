@@ -19,9 +19,13 @@ _SAME_S = 0.15                # how far apart the two may find the offset after 
 def unsure_parts(sound: SceneMatch, seconds: float) -> list[tuple[float, float]]:
     """The parts of the video, ``seconds`` long, where the sound isn't enough."""
     edges = [0.0, *sound.heard, max(seconds, sound.heard[-1])]
-    cuts = [d.video_s for d in sound.differences]
-    return [(a, b) for a, b in zip(edges, edges[1:])
-            if b - a > _SILENT_S or b - a > _SILENT_JUMP_S and any(a <= c <= b for c in cuts)]
+    out = []
+    for a, b in zip(edges, edges[1:]):
+        cuts = [d.gap_s for d in sound.differences if a <= d.video_s <= b]
+        silent = b - a - sum(max(0.0, gap) for gap in cuts)     # the dub can't be heard in what only the video has
+        if silent > (_SILENT_JUMP_S if cuts else _SILENT_S):
+            out.append((a, b))
+    return out
 
 
 def combine(sound: SceneMatch | None, scenes: SceneMatch | None, seconds: float) -> SceneMatch:
