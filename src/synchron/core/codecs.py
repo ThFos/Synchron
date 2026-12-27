@@ -106,8 +106,10 @@ FROM_DUB = {
     "mp3": "mp3", "mp2": "mp2", "opus": "opus", "vorbis": "vorbis", "flac": "flac",
     "alac": "alac", "wavpack": "wavpack", "tta": "tta",
 }
-# What MP4 accepts as a straight copy (Matroska takes practically anything).
+# What MP4 accepts as a straight copy.
 MP4_COPY = {"aac", "mp3", "mp2", "ac3", "eac3", "dts", "opus", "flac", "alac"}
+# What Matroska doesn't: the uncompressed sound of a Blu-ray or a DVD, and of some AIFF / MOV files.
+MKV_NO_COPY = {"pcm_bluray", "pcm_dvd", "pcm_f32be", "pcm_f64be"}
 MP4_VIDEO_OK = {"h264", "hevc", "mpeg4", "mpeg2video", "mpeg1video", "av1", "vp9", "mjpeg", "vc1"}
 TEXT_SUBS = {"subrip", "srt", "ass", "ssa", "mov_text", "webvtt", "text"}
 MKV_SUBS = TEXT_SUBS | {"hdmv_pgs_subtitle", "hdmv_text_subtitle", "dvd_subtitle", "dvb_subtitle", "arib_caption"}
@@ -305,7 +307,7 @@ def can_copy(info: dict | None, container: str) -> bool:
     only = SOUND_FILES.get(container)
     if only:
         return info["codec"] == only if only == "mp3" else info["codec"] in ("pcm_s16le", "pcm_s24le")
-    return not is_mp4(container) or info["codec"] in MP4_COPY
+    return info["codec"] in MP4_COPY if is_mp4(container) else info["codec"] not in MKV_NO_COPY
 
 
 def _dub_codec(name: str, profile: str = "") -> str | None:
@@ -324,7 +326,7 @@ def _dub_codec(name: str, profile: str = "") -> str | None:
     if name.startswith("pcm_"):
         if "f32" in name or "f64" in name:
             return "pcm32f"
-        return "pcm24" if ("24" in name or "32" in name) else "pcm16"
+        return "pcm24" if "24" in name or "32" in name or name in MKV_NO_COPY else "pcm16"
     return None
 
 
@@ -529,6 +531,11 @@ def video_problem(video_path: str, ex, ffprobe: str) -> str | None:
     return vc if vc and vc not in MP4_VIDEO_OK else None
 
 
+def stored_as(codec: str, container: str) -> str:
+    """The encoder for a track that is kept: "copy", or FLAC (lossless) if MKV can't hold it."""
+    return "flac" if codec in MKV_NO_COPY and not is_mp4(container) else "copy"
+
+
 def original_tracks(vinfo: dict, container: str) -> list[TrackOut]:
     """Every original audio track; the ones MP4 can't hold are converted to AAC."""
     out = []
@@ -538,7 +545,7 @@ def original_tracks(vinfo: dict, container: str) -> list[TrackOut]:
             if a["channels"] > 6:
                 args += ["-ac:a:%d" % (i + 1), "6"]
         else:
-            args = ["copy"]
+            args = [stored_as(a["codec"], container)]
         out.append(TrackOut(i, args, a["title"] or "Original"))
     return out
 
