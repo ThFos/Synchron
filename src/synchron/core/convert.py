@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from synchron import APP_NAME
-from synchron.core.codecs import (BY_KEY, MP4_COPY, MP4_VIDEO_OK, _dub_codec, _ffprobe_json,
+from synchron.core.codecs import (BY_KEY, FULL_LEVEL, MP4_COPY, MP4_VIDEO_OK, _dub_codec, _ffprobe_json,
                                   channel_plan, encoder_args, fit_bitrate, kbps, language_code, missing_layout,
                                   same_quality, subtitle_args)
 
@@ -115,7 +115,7 @@ def command(ffmpeg: str, m: Media, s: ConvertSettings, out: str) -> list[str]:
     c = BY_KEY[s.codec]
     chosen = {t.index: br for t, br in tracks}
     # +genpts: MPEG-PS / some AVI files have packets without timestamps
-    cmd = [ffmpeg, "-y", "-hide_banner", "-v", "error", "-fflags", "+genpts", "-i", m.path]
+    cmd = [ffmpeg, "-y", "-hide_banner", "-v", "error", "-fflags", "+genpts", *FULL_LEVEL, "-i", m.path]
     if s.with_picture:
         cmd += ["-map", "0:v?", "-c:v", "copy"]
     else:       # ffmpeg would also copy the film's title, tags and chapters
