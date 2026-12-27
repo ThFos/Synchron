@@ -134,6 +134,24 @@ def test_the_summary_names_the_projects_that_were_left_out(queue, project, tmp_p
     assert "Skipped: 1" in summary and reason.startswith("b.synchronproj: ") and "gone.mkv" in reason
 
 
+def test_a_dub_that_was_replaced_is_read_again(queue, project, tmp_path):
+    path = project("a", "auto")
+    queue._add([path])
+    assert "PCM" in queue._plan(queue._jobs[0].profile)[0]
+    subprocess.run([FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "sine", "-t", "2", "-c:a", "ac3", "-f", "ac3",
+                    str(tmp_path / "dub.wav")], check=True)
+    queue._add([path])
+    assert "AC3" in queue._plan(queue._jobs[0].profile)[0]
+
+
+@pytest.mark.parametrize("damaged", ["v.mkv", "dub.wav"])
+def test_a_damaged_file_is_left_out(queue, project, tmp_path, damaged):
+    path = project("a", "ac3")
+    (tmp_path / damaged).write_bytes(b"x" * 5000)
+    queue._add([path])
+    assert not queue._waiting()
+
+
 def test_files_that_were_moved_before_the_start(queue, project, tmp_path):
     queue._add([project("a", "ac3")])
     (tmp_path / "dub.wav").rename(tmp_path / "moved.wav")

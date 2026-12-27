@@ -97,6 +97,8 @@ class QueueDialog(BatchDialog):
 
     def _put(self, source: str, profile: SyncProfile) -> None:
         """At the end of the list, or in its place if it is there: it may have changed since."""
+        for path in (profile.video_path, profile.audio_path):
+            codecs.forget(path)
         profile.export = video_settings(profile.export)
         saved = source != profile.video_path        # else its dub is needed too, to tell it from another one
         row = next((i for i, j in enumerate(self._jobs) if j.source == source
@@ -116,7 +118,11 @@ class QueueDialog(BatchDialog):
         for path, kind in ((p.video_path, "files.video"), (p.audio_path, "files.dub")):
             if not Path(path).is_file():
                 return tr("queue.missing", kind=tr(kind), path=path or "—"), False
-        o = outcome(p.export, sync_engine.build_plan(p.sync), p, bool(active_cuts(p.sync.cuts)), self._tools.ffprobe)
+        ffprobe = self._tools.ffprobe
+        if not (codecs.probe_video(p.video_path, ffprobe)["vcodec"]
+                and codecs.probe_audio(p.audio_path, ffprobe, p.audio_track)):
+            return tr("queue.unreadable"), False
+        o = outcome(p.export, sync_engine.build_plan(p.sync), p, bool(active_cuts(p.sync.cuts)), ffprobe)
         warning = f"⚠ {o.warning}  " if o.warning else ""
         return f"{warning}{p.export.container.upper()}: {o.text}", o.possible
 
