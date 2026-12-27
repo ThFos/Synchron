@@ -286,9 +286,10 @@ MATCH = sm.SceneMatch(PAL, 3110.3, [sm.Difference(328.9, 313.9, -14.98), sm.Diff
                       [sm.Line(10, 80, 1.0, -5.0)], 0.99)
 
 
-def test_results_show_hours():
-    m = sm.SceneMatch(1.0, 0.0, [sm.Difference(3725.5, 3700, 7)])
-    assert "1:02:05.5" in result_lines(m)[0][1]
+@pytest.mark.parametrize("seconds, shown", [(3725.5, "1:02:05.5"), (299.97, "5:00.0")])
+def test_results_show_the_time(seconds, shown):
+    m = sm.SceneMatch(1.0, 0.0, [sm.Difference(seconds, 200, 7)])
+    assert result_lines(m)[0][1].startswith(shown)
 
 
 def test_applying_is_one_undo_step(window):

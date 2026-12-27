@@ -17,8 +17,7 @@ from .widgets import Button, painter, set_label_icon
 
 
 def fmt_pos(sec: float) -> str:
-    sec = max(0.0, sec or 0.0)
-    m, s = divmod(sec, 60)
+    m, s = divmod(round(max(0.0, sec or 0.0), 1), 60)         # rounded first: 5:00.0, not 4:60.0
     h, m = divmod(int(m), 60)
     return f"{h}:{m:02d}:{s:04.1f}" if h else f"{m}:{s:04.1f}"
 
