@@ -39,7 +39,7 @@ def remember_choice(settings: QSettings, s: convert.ConvertSettings) -> None:
 class ConvertWorker(BatchWorker):
     def __init__(self, tools, jobs: list[tuple[int, convert.Media]], settings: convert.ConvertSettings):
         super().__init__(Exporter(tools), jobs)
-        self._ffmpeg, self._settings = tools.ffmpeg, settings
+        self._tools, self._settings = tools, settings
 
     def output(self, job: convert.Media) -> str:
         return convert.output_path(job, self._settings, convert.plan(job, self._settings)[1])
@@ -47,9 +47,12 @@ class ConvertWorker(BatchWorker):
     def make(self, job: convert.Media, out: str, progress: Callable[[float], None]) -> None:
         c = codecs.BY_KEY[self._settings.codec]
         fallback = "alac" if c.key == "alac-at" else "aac-forced"   # if an Apple / Windows encoder refuses
+        used = [f"a:{t.index}" for t, _ in convert.plan(job, self._settings)[0]]
+        late = codecs.lost_start(job.path, self._tools.ffprobe, *used)
         for key in (c.key, fallback):
             try:
-                cmd = convert.command(self._ffmpeg, job, dataclasses.replace(self._settings, codec=key), out)
+                settings = dataclasses.replace(self._settings, codec=key)
+                cmd = convert.command(self._tools.ffmpeg, job, settings, out, late)
                 return self._exporter._run_with_progress(cmd, progress, job.duration,
                                                          job.size if self._settings.with_picture else 0)
             except FFmpegError as exc:

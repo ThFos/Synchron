@@ -91,3 +91,9 @@ def test_real_conversion(tmp_path):
                                       "-of", "json", str(out)], capture_output=True, text=True, check=True).stdout)
     assert [(s["codec_name"], s.get("tags", {}).get("language")) for s in info["streams"]] == [
         ("mpeg4", None), ("ac3", "gre"), ("aac", "gre"), ("aac", "eng")]
+
+
+def test_the_old_bitrate_is_not_left_on_the_converted_track():
+    m = C.Media("film.mkv", "h264", [track("dts", 1509, language="eng"), track("aac", 256, index=1)], [], 0.0)
+    cmd = C.command("ffmpeg", m, C.ConvertSettings("aac-forced", language="eng"), "o.mkv")
+    assert [cmd[i - 1] for i, x in enumerate(cmd) if x == "BPS="] == ["-metadata:s:a:0"]       # not on the other one
