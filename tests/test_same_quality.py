@@ -17,6 +17,7 @@ def info(codec, kbit=None, channels=2, profile=""):
     (info("aac", 256), "ac3", "448k"),
     (info("aac", 256), "eac3", "320k"),
     (info("aac", 256), "aac-forced", "320k"),          # FFmpeg's AAC needs more than CoreAudio's
+    (info("dts", 1509), "aac-forced", "576k"),         # AAC has no room for more in stereo
     (info("aac", 256), "opus", "192k"),
     (info("ac3", 640, 6), "eac3", "512k"),
     (info("aac", 768, 8), "ac3", "640k"),              # 7.1 -> 5.1, and AC3 stops at 640k

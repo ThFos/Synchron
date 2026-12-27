@@ -350,7 +350,9 @@ def same_quality(info: dict | None, c: Codec, channels: int = 0) -> str | None:
     profile = info.get("profile") or ""
     src = None if "MA" in profile else COST.get(_dub_codec(info.get("codec") or "", profile))   # DTS-HD MA: lossless
     aac = kbps(info["bitrate"]) * ch / n / src if src and info.get("bitrate") else 96 * ch
-    steps = c.rates or STEPS
+    # AAC has no room for more than 6 bits per sample: 576k for stereo at 48 kHz
+    most = 6 * (info.get("rate") or 48000) * ch / 1000 if c.family == "aac" else float("inf")
+    steps = [r for r in c.rates or STEPS if r <= most] or [min(STEPS)]
     return fit_bitrate(c, min((r for r in steps if r >= round(aac * COST[c.key])), default=max(steps)))   # rounded up
 
 
