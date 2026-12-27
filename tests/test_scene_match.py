@@ -90,6 +90,24 @@ def test_almost_equal_speeds_are_told_apart(video_fps):
     assert m.tempo == pytest.approx(video_fps / 25, abs=1e-5) and not m.differences
 
 
+@pytest.mark.parametrize("speed", [1, 1 / PAL])
+@pytest.mark.parametrize("gap", [0.12, -0.2])
+def test_a_small_jump_is_found(speed, gap):
+    times = np.arange(3, 400, speed / sm.FPS)
+    dub = film(np.where(times < 200, times, times + gap))
+    m = sm.match_features(sm.features(film(edited([(0, 400, 1)]))), sm.features(dub))
+    assert [d.gap_s for d in m.differences] == pytest.approx([gap], abs=0.03)
+    assert m.differences[0].video_s == pytest.approx(200, abs=6)
+    assert dub_error(m, 100, 97 / speed) < 0.03 and dub_error(m, 300, (297 - gap) / speed) < 0.03
+
+
+@pytest.mark.parametrize("off", [1.0004, 0.999])
+def test_a_speed_slightly_off_the_standard_one_is_measured(off):
+    m = compare([(0, 1200, 1)], [(0, 1200, off / PAL)])
+    assert m.tempo == pytest.approx(PAL / off, abs=5e-5) and not m.differences
+    assert max(dub_error(m, s, s * PAL / off) for s in (50, 600, 1150)) < 0.06
+
+
 def test_a_part_with_another_speed_is_reported():
     m = compare([(0, 400, 1)], [(0, 80, 1), (80, 400, 1 / PAL)])
     assert m.tempo == pytest.approx(PAL)

@@ -8,6 +8,8 @@ pictures are the same.
 2. Every ``STEP_S`` seconds a few seconds of the video are looked up in the whole dub (``find_anchors``).
 3. The anchors form straight lines, dub = speed * video + start (``fit_lines``). A jump between two lines of
    the same speed is a scene that only one of the two has; its exact place is found picture by picture.
+4. The anchors are measured again with all their pictures (``_sharpen``). That shows small jumps, down to
+   ``MIN_STEP_S``, and a speed that is slightly off the standard one.
 
 "tempo" means the same as in ``sync_engine``: seconds of dub played per second of video.
 """
@@ -34,9 +36,11 @@ _FW, _FH = 12, 9              # size they are compared at
 STEP_S = 4.0                  # distance between the places looked up
 WINDOW_S = 8.0                # how much video is looked up at each place
 MIN_SCORE = 0.35              # similarity (0..1) below which a place counts as not found
-MIN_DIFF_S = 0.3              # shorter differences can't be told from inaccuracy
+MIN_DIFF_S = 0.3              # shorter differences can't be told from inaccuracy,
+MIN_STEP_S = 0.06             # or than this with sharpened anchors
 TOLERANCE_S = 0.2             # how far from its line an anchor may be
 MIN_ANCHORS = 4               # a line needs this many
+STEP_ANCHORS = 5              # and each side of a small step this many
 MAX_SPEED_DIFF = 0.08         # 25 / 23.976 is 4%
 READERS = ("auto", "cpu", "gpu")
 _TRY_S = 10                   # how much video is read to see which one is faster
@@ -227,6 +231,29 @@ def _peaks(score: np.ndarray, count: int = 4) -> list[tuple[float, float]]:
     return out
 
 
+def _sharpen(video: np.ndarray, dub: np.ndarray, anchors: np.ndarray, tempo: float) -> np.ndarray:
+    """Measure each anchor again with all the pictures around it, at the right speed: 5 times more exact."""
+    out = anchors.copy()
+    around = np.arange(-int(WINDOW_S * FPS / 2), int(WINDOW_S * FPS / 2) + 1)
+    reach = 3                                            # pictures an anchor may move
+    for a in out:
+        k = int(a[0] * FPS) + around
+        exact = (a[1] + tempo * (k / FPS - a[0])) * FPS
+        at = np.round(exact).astype(int)
+        ok = (k >= 0) & (k < len(video)) & (at >= reach) & (at < len(dub) - reach)
+        if ok.sum() < len(k) // 2:
+            continue
+        k, at, exact = k[ok], at[ok], exact[ok]
+        score = [float(np.einsum("ij,ij->i", video[k], dub[at + s]).mean()) for s in range(-reach, reach + 1)]
+        i = int(np.argmax(score))
+        if 0 < i < 2 * reach:
+            before, top, after = score[i - 1:i + 2]
+            # changes of scene make the peak pointed, not round
+            shift = 0.5 * (after - before) / max(1e-6, top - min(before, after))
+            a[1] += (i - reach + shift + float((at - exact).mean())) / FPS
+    return out
+
+
 def _best_path(times: np.ndarray, options: list[list[tuple[float, float]]]) -> list[tuple[float, float]]:
     """One option per place, so that the dub moves forward with as few jumps as possible. A picture that
     also appears elsewhere (opening titles, a repeated scene) is resolved by its neighbours."""
@@ -303,6 +330,19 @@ def main_tempo(anchors: np.ndarray) -> float:
     return near if abs(near - rough) < 0.0015 else rough
 
 
+def _exact_tempo(anchors: np.ndarray, tempo: float) -> float:
+    """The speed that sharpened anchors show: the standard one, unless they would drift away from it."""
+    apart = max(10, len(anchors) // 10)                  # few of the pairs have a jump between them
+    d = anchors[apart:] - anchors[:-apart]
+    s = d[:, 1] / d[:, 0]
+    s = s[np.abs(s - tempo) < 0.002]
+    if len(s) < max(10, len(anchors) // 3):
+        return tempo
+    exact = float(np.median(s))
+    near = min(known_tempos(), key=lambda t: abs(t - exact))
+    return near if abs(near - exact) * np.ptp(anchors[:, 0]) < 0.15 else exact
+
+
 def fit_lines(anchors: np.ndarray, tempos: list[float], tolerance: float = TOLERANCE_S) -> list[Line]:
     """Split the anchors into straight lines, each with one of ``tempos`` (earlier ones are preferred)."""
     out: list[Line] = []
@@ -346,6 +386,38 @@ def _join(lines: list[Line]) -> list[Line]:
     return out
 
 
+def _split(line: Line, anchors: np.ndarray) -> list[Line]:
+    """Divide the line where the dub moves by a little and stays there: too little to see at one anchor."""
+    n = len(anchors)
+    if not n:
+        return [line]
+    rest = anchors[:, 1] - line.tempo * anchors[:, 0]
+    whole = [Line(line.first, line.last, line.tempo, float(rest.mean()))]
+    if n < 2 * STEP_ANCHORS:
+        return whole
+    k = np.arange(STEP_ANCHORS, n - STEP_ANCHORS + 1)       # anchors before the step
+    before = np.cumsum(rest)[k - 1] / k
+    after = (rest.sum() - before * k) / (n - k)
+    sure = np.abs(after - before) * np.sqrt(k * (n - k) / n)
+    best = int(sure.argmax())
+    i, size = int(k[best]), abs(after[best] - before[best])
+    noise = np.sqrt(np.mean(np.r_[rest[:i] - before[best], rest[i:] - after[best]] ** 2))
+    if size < MIN_STEP_S * line.tempo or sure[best] < 7 * noise:
+        return whole
+    return (_split(Line(line.first, float(anchors[i - 1, 0]), line.tempo, 0.0), anchors[:i])
+            + _split(Line(float(anchors[i, 0]), line.last, line.tempo, 0.0), anchors[i:]))
+
+
+def _split_all(lines: list[Line], anchors: np.ndarray, other: list[Line]) -> list[Line]:
+    for ln in other:                                     # the anchors of another speed are on none of the lines
+        anchors = anchors[(anchors[:, 0] < ln.first) | (anchors[:, 0] > ln.last)]
+    out = []
+    for ln in lines:
+        near = np.abs(anchors[:, 1] - ln.dub_at(anchors[:, 0])) < MIN_DIFF_S
+        out += _split(ln, anchors[near & (anchors[:, 0] >= ln.first) & (anchors[:, 0] <= ln.last)])
+    return out
+
+
 # ---------------------------------------------------------------- the exact place of a jump
 def _similar(video: np.ndarray, dub: np.ndarray, line: Line, dub_delay: float, k: np.ndarray) -> np.ndarray:
     """How well each video picture ``k`` fits the dub on ``line`` (the best of 3 neighbouring pictures)."""
@@ -383,8 +455,10 @@ def match_features(video: np.ndarray, dub: np.ndarray, dub_delay: float = 0.0,
     anchors, places = find_anchors(video, dub, on_progress, cancelled)
     if len(anchors) < max(MIN_ANCHORS, 0.15 * places):
         raise NoMatch("the two videos don't show the same pictures")
-    anchors[:, 1] -= dub_delay
     tempo = main_tempo(anchors)
+    anchors = _sharpen(video, dub, anchors, tempo)
+    tempo = _exact_tempo(anchors, tempo)
+    anchors[:, 1] -= dub_delay
     lines = _join(fit_lines(anchors, [tempo] + [t for t in known_tempos() if abs(t - tempo) > 0.005]))
     main = [ln for ln in lines if ln.tempo == tempo]
     if not main:
@@ -392,6 +466,7 @@ def match_features(video: np.ndarray, dub: np.ndarray, dub_delay: float = 0.0,
     other = [ln for ln in lines if ln.tempo != tempo]
     # a part with another speed can only be right at one point: its middle
     flat = _join([ln if ln.tempo == tempo else _at_tempo(ln, tempo) for ln in lines])
+    flat = _split_all(flat, anchors, other)
     diffs = [_find_jump(video, dub, a, b, dub_delay) for a, b in zip(flat, flat[1:])]
     diffs = [d for d in diffs if d.dub_s > 0]
     result = SceneMatch(tempo, -flat[0].start / tempo * 1000.0, diffs, other, len(anchors) / max(1, places))
