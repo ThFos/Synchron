@@ -1898,7 +1898,8 @@ class MainWindow(QMainWindow):
             return
         if not self._queue:
             self._queue = QueueDialog(self, self.tools, self.exporter._backend, lambda: (
-                self.project_path or self._project_name(), copy.deepcopy(self.collect_profile())), self._exporting)
+                self.project_path or self.profile.video_path or tr("untitled"),
+                copy.deepcopy(self.collect_profile())), self._exporting)
         self._queue.show()
         self._queue.raise_()
 
