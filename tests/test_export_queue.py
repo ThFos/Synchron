@@ -88,6 +88,16 @@ def test_what_cannot_be_exported_is_left_out_until_it_is_added_again(queue, proj
     assert [i for i, _ in queue._waiting()] == [0] and queue.files.topLevelItemCount() == 2
 
 
+def test_projects_that_are_not_saved_are_told_apart(queue):
+    def add(video, dub, offset=0.0):
+        queue._put(video, SyncProfile(video_path=video, audio_path=dub, sync=SyncSettings(offset_ms=offset)))
+    add("S01/01.mkv", "a.wav")
+    add("S02/01.mkv", "a.wav")
+    add("S02/01.mkv", "b.wav")
+    add("S01/01.mkv", "a.wav", 500)             # again, after a change
+    assert [j.profile.sync.offset_ms for j in queue._jobs] == [500, 0, 0]
+
+
 def test_stop_between_two_projects_starts_no_other(queue, project, tmp_path):
     queue._add([project("a", "ac3"), project("b", "flac")])
     w = queue._new_worker(queue._waiting())
@@ -159,6 +169,14 @@ def test_the_window_exports_nothing_while_the_queue_runs(window, monkeypatch):
     window._queue._worker = object()
     assert window._profile_to_export() is None and len(said) == 1
     window._queue._worker = None
+    window._queue.close()
+
+
+def test_a_project_that_is_not_saved_has_the_path_of_its_video(window):
+    window.open_queue()
+    assert window._queue._open_project()[0] == "Untitled"
+    window.profile.video_path = "S01/01.mkv"
+    assert window._queue._open_project()[0] == "S01/01.mkv"
     window._queue.close()
 
 
