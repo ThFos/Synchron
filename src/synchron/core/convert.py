@@ -110,7 +110,13 @@ def output_path(m: Media, s: ConvertSettings, suffix: str) -> str:
     return str(folder / f"{Path(m.path).stem} [{BY_KEY[s.codec].short}]{suffix}")
 
 
-def command(ffmpeg: str, m: Media, s: ConvertSettings, out: str) -> list[str]:
+# mkvmerge's statistics of a track: they are not true for the converted one
+STATISTICS = ("BPS", "NUMBER_OF_BYTES", "NUMBER_OF_FRAMES", "_STATISTICS_TAGS", "_STATISTICS_WRITING_APP",
+              "_STATISTICS_WRITING_DATE_UTC")
+
+
+def command(ffmpeg: str, m: Media, s: ConvertSettings, out: str, late: float = 0.0) -> list[str]:
+    """``late``: ``codecs.lost_start`` of the tracks to convert, for the audio alone."""
     tracks, suffix = plan(m, s)
     c = BY_KEY[s.codec]
     chosen = {t.index: br for t, br in tracks}
@@ -120,6 +126,7 @@ def command(ffmpeg: str, m: Media, s: ConvertSettings, out: str) -> list[str]:
         cmd += ["-map", "0:v?", "-c:v", "copy"]
     else:       # ffmpeg would also copy the film's title, tags and chapters
         cmd += ["-map_metadata:g", "-1", "-map_chapters", "-1"]
+        cmd[1:1] = ["-itsoffset", f"{late:.3f}"]
     args, n = [], 0
     for t in m.tracks:
         if t.index not in chosen and s.with_picture:
@@ -141,6 +148,7 @@ def command(ffmpeg: str, m: Media, s: ConvertSettings, out: str) -> list[str]:
                     layout, most = channel_plan(c, {"channels": t.channels})     # DTS, TrueHD: 5.1(side)
                     enc += [f"-ch_layout:a:{n}", layout if layout and most == ch else DOWNMIX[ch]]
                 args += [f"-c:a:{n}", c.encoder, *enc, f"-metadata:s:a:{n}", f"encoder={APP_NAME}"]
+                args += [x for tag in STATISTICS for x in (f"-metadata:s:a:{n}", f"{tag}=")]
             n += 1
             if s.with_picture and s.keep_original and br != "copy":
                 cmd += ["-map", f"0:a:{t.index}"]

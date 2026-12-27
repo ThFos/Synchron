@@ -7,12 +7,13 @@ import subprocess
 import numpy as np
 import pytest
 
-from synchron.core import codecs
+from synchron.core import codecs, convert
 from synchron.core.audio_processor import decode_samples
 from synchron.core.ffmpeg_utils import FFTools
 from synchron.core.scene_match import read_pictures
 from synchron.core.video_processor import Exporter
 from synchron.models import ExportSettings, SyncProfile, SyncSettings
+from synchron.ui.convert_dialog import ConvertWorker
 from synchron.ui.cuts import BlackDetectWorker
 
 RATE = 8000
@@ -72,3 +73,12 @@ def test_a_copied_dub_starts_at_its_first_sound(film, tmp_path, offset):
         video_path=video, audio_path=ts, sync=SyncSettings(offset_ms=offset),
         export=ExportSettings(container="mkv", audio_codec="auto")), out)
     assert beep(out) == pytest.approx(3 - sound + offset / 1000, abs=0.05)
+
+
+def test_the_converted_sound_alone_starts_as_late_as_in_the_film(film, tmp_path):
+    ts, _, sound, _ = film
+    settings = convert.ConvertSettings("flac", with_picture=False, out_dir=str(tmp_path))
+    ConvertWorker(FFTools("ffmpeg", "ffprobe"), [(0, convert.probe(ts, "ffprobe"))], settings).run()
+    start = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=start_time", "-of", "csv=p=0",
+                            str(tmp_path / "v [FLAC].mka")], capture_output=True, text=True, check=True).stdout
+    assert float(start) == pytest.approx(sound, abs=0.05)
