@@ -339,6 +339,13 @@ T: dict[str, tuple[str, str]] = {
                          "Comparing sound needs a video with sound."),
     "sound.no_match": ("Δεν βρέθηκε σίγουρο ταίριασμα: οι δύο ήχοι δεν έχουν αρκετή κοινή μουσική και εφέ.",
                        "No reliable match: the two don't share enough music and effects."),
+    "auto.compare": ("Αυτόματος συγχρονισμός", "Automatic sync"),
+    "auto.compare.tip": ("Συγκρίνει τον ήχο. Όπου δεν φτάνει, συγκρίνει και τις σκηνές, αν η μεταγλώττιση είναι βίντεο",
+                         "Compares the sound. Where that is not enough it also compares the scenes, if the dub is a "
+                         "video"),
+    "auto.used": ("Με τον ήχο: {sound}% · Με τις σκηνές: {scenes}%.", "By sound: {sound}% · By scenes: {scenes}%."),
+    "auto.no_match": ("Δεν βρέθηκε σίγουρο ταίριασμα, ούτε στον ήχο ούτε στις σκηνές.",
+                      "No reliable match, neither in the sound nor in the scenes."),
     # the dub's own picture
     "dubpic.show": ("Εικόνα της μεταγλώττισης", "Show the dub's video"),
     "dubpic.show.tip": ("Δείχνει το βίντεο της μεταγλώττισης πάνω δεξιά. Κλικ πάνω του: μπαίνει διάφανο μπροστά από "

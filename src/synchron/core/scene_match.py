@@ -82,6 +82,8 @@ class SceneMatch:
     differences: list[Difference] = field(default_factory=list)
     other_speed: list[Line] = field(default_factory=list)   # parts one speed can't correct
     matched: float = 0.0                                     # share of the looked up places that were found
+    heard: list[float] = field(default_factory=list)         # video seconds where the sound was clear
+    by_scenes: float | None = None                           # share taken from the pictures, when both were used
 
     def cuts(self) -> list[dict[str, float]]:
         """The differences as ``SyncSettings.cuts``."""

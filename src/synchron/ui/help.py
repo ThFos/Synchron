@@ -81,6 +81,8 @@ E-AC3, AC3, TrueHD, DTS, MP3, MP2, Opus, Vorbis, FLAC, ALAC, WavPack, TTA, PCM.<
 <p>Η <b>Σύγκριση ήχου</b> βρίσκει τα ίδια από τη μουσική και τα εφέ, που είναι συνήθως κοινά σε κάθε γλώσσα. Δουλεύει
 και όταν η μεταγλώττιση είναι μόνο ήχος, και βρίσκει μετατοπίσεις από 0,04 s. Αν οι δύο ήχοι έχουν λίγα κοινά, το λέει
 αντί να μαντέψει.</p>
+<p>Ο <b>Αυτόματος συγχρονισμός</b> ενώνει τα δύο: ξεκινά με τον ήχο και, όπου αυτός δεν φτάνει, συγκρίνει και τις
+σκηνές, αν η μεταγλώττιση είναι βίντεο. Στο τέλος γράφει πόσο βασίστηκε στο καθένα.</p>
 <p>Η <b>Εικόνα της μεταγλώττισης</b> (κάτω από το βίντεο) δείχνει το βίντεό της πάνω δεξιά. Κλικ πάνω του το βάζει
 διάφανο μπροστά από το αρχικό, με όση <b>αδιαφάνεια</b> ορίσεις· ξανά κλικ το επιστρέφει στη γωνία.</p>
 
@@ -170,6 +172,8 @@ The list stays after applying, so you can choose others.</p>
 <p><b>Compare sound</b> finds the same from the music and the effects, which are usually shared by every language. It
 also works when the dub is only audio, and finds shifts from 0.04 s. If the two sounds share too little, it says so
 instead of guessing.</p>
+<p><b>Automatic sync</b> joins the two: it starts with the sound and, where that isn't enough, compares the scenes too,
+if the dub is a video. At the end it says how much it relied on each.</p>
 <p><b>Show the dub's video</b> (under the video) shows its picture at the top right. Click it to lay it see-through
 over the original, with the <b>opacity</b> you set; click again to put it back in the corner.</p>
 
@@ -224,6 +228,8 @@ CHANGELOG = [
          "μεταγλώττιση είναι μόνο ήχος.",
          "<b>Compare sound</b>: finds the speed, the offset and the cuts from the music and the effects, also when the "
          "dub is only audio."),
+        ("<b>Αυτόματος συγχρονισμός</b>: συγκρίνει τον ήχο και, όπου δεν φτάνει, και τις σκηνές.",
+         "<b>Automatic sync</b>: compares the sound and, where that is not enough, the scenes too."),
         ("Εργαλεία → <b>Μαζική μετατροπή ήχου</b>: πολλά αρχεία σε άλλον codec, με την εικόνα ή μόνο ο ήχος.",
          "Tools → <b>Batch audio conversion</b>: many files to another codec, with the picture or audio only."),
         ("Εργαλεία → <b>Ουρά εξαγωγών</b>: πολλά έργα εξάγονται το ένα μετά το άλλο, με τις ρυθμίσεις του το καθένα.",

@@ -204,7 +204,7 @@ def match_levels(video: np.ndarray, dub: np.ndarray, on_progress: Callable[[floa
         raise NoMatch("the two don't share the same music and effects")
     cuts = [_find_cut(v, d, a, b) for a, b in zip(lines, lines[1:])]
     result = SceneMatch(tempo, -lines[0].start / tempo * 1000.0, [c for c in cuts if c.dub_s > 0],
-                        matched=len(found) / looked_up)
+                        matched=len(found) / looked_up, heard=places[:, 0].tolist())
     log.info("Sound: tempo %.5f, offset %.0f ms, %d difference(s), %.0f%% found", tempo, result.offset_ms,
              len(result.differences), result.matched * 100)
     return result

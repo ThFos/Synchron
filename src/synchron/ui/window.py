@@ -42,7 +42,8 @@ from .icons import icon
 from .parts import Dub, PartBox, PartEditor, part_note
 from .player import Player, fmt_dur, fmt_pos
 from .queue_dialog import QueueDialog
-from .scenes import SceneBox, SceneMatchWorker, SoundMatchWorker, chosen_settings, look_at
+from .scenes import (AutoMatchWorker, SceneBox, SceneMatchWorker, SoundMatchWorker, chosen_settings,
+                     look_at)
 from .starts import StartLock, StartsBox, matching_offset_ms
 from .style import color, use, wave_colors
 from .theme import SCHEMES, Theme
@@ -1066,10 +1067,14 @@ class MainWindow(QMainWindow):
         row.addWidget(self.sound_btn)
         row.addWidget(self.scenes_btn)
         s.add(row)
+        self.auto_btn = self._t(Button(), "auto.compare")
+        self._t(self.auto_btn, "auto.compare.tip", "setToolTip")
+        self.auto_btn.clicked.connect(self.compare_auto)
+        s.add(self.auto_btn)
         self.scene_box = SceneBox()
         self.scene_box.showRequested.connect(self._show_difference)
         self.scene_box.applyRequested.connect(self._apply_scenes)
-        for b in (self.sound_btn, self.scenes_btn):
+        for b in (self.sound_btn, self.scenes_btn, self.auto_btn):
             self.scene_box.runningChanged.connect(lambda on, b=b: b.setEnabled(not on))
         s.add(self.scene_box)
         # black-screen results
@@ -1403,14 +1408,7 @@ class MainWindow(QMainWindow):
         if not (self.video_info.has_video and self.dub_info.has_video):
             self._error(tr("scene.need_pictures"))
             return
-        w = SceneMatchWorker(self.tools.ffmpeg, self.profile.video_path, self.profile.audio_path,
-                             self.video_info.duration, self.dub_info.duration,
-                             (self.dub_detail or {}).get("delay") or 0.0,
-                             self.settings.value("scene_reader", "auto"),
-                             (self._lost_start(self.profile.video_path, "v:0"),
-                              self._lost_start(self.profile.audio_path, "v:0")))
-        self.scene_box.watch(w)
-        self._start_worker(w)
+        self._compare(SceneMatchWorker(*self._scenes_job()))
 
     def compare_sound(self) -> None:
         if not (self.tools and self.video_info and self.dub_info):
@@ -1419,18 +1417,42 @@ class MainWindow(QMainWindow):
         if not self.video_info.has_audio:
             self._error(tr("sound.need_sound"))
             return
+        self._compare(SoundMatchWorker(*self._sound_job()))
+
+    def compare_auto(self) -> None:
+        if not (self.tools and self.video_info and self.dub_info):
+            self._error(tr("err.need_both"))
+            return
+        sound = self.video_info.has_audio
+        scenes = self.video_info.has_video and self.dub_info.has_video
+        if not (sound or scenes):
+            self._error(tr("sound.need_sound"))
+            return
+        self._compare(AutoMatchWorker(self._sound_job() if sound else None, self._scenes_job() if scenes else None,
+                                      self.video_info.duration, self.dub_info.duration))
+
+    def _scenes_job(self) -> tuple:
+        return (self.tools.ffmpeg, self.profile.video_path, self.profile.audio_path, self.video_info.duration,
+                self.dub_info.duration, (self.dub_detail or {}).get("delay") or 0.0,
+                self.settings.value("scene_reader", "auto"),
+                (self._lost_start(self.profile.video_path, "v:0"), self._lost_start(self.profile.audio_path, "v:0")))
+
+    def _sound_job(self) -> tuple:
         track = self.profile.video_audio_track
-        w = SoundMatchWorker(self.tools.ffmpeg, self.profile.video_path, self.profile.audio_path,
-                             self.video_info.duration, self.dub_info.duration, track, self.profile.audio_track,
-                             self._lost_start(self.profile.video_path, f"a:{track}"))
-        self.scene_box.watch(w)
-        self._start_worker(w)
+        return (self.tools.ffmpeg, self.profile.video_path, self.profile.audio_path, self.video_info.duration,
+                self.dub_info.duration, track, self.profile.audio_track,
+                self._lost_start(self.profile.video_path, f"a:{track}"))
+
+    def _compare(self, worker: SceneMatchWorker) -> None:
+        self.scene_box.watch(worker)
+        self._start_worker(worker)
 
     def _set_scene_reader(self, choice: str) -> None:
         changed = choice != self.settings.value("scene_reader", "auto")
         self.settings.setValue("scene_reader", choice)
         if changed and self.scene_box.reads_pictures():
-            self.compare_scenes()               # again, with the new choice
+            again = self.compare_auto if self.scene_box.running_auto() else self.compare_scenes
+            again()                             # with the new choice
 
     def _apply_scenes(self, match, chosen: list, again: bool) -> None:
         self._hold = None

@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QApplication
 from synchron.config import load_config
 from synchron.core import sound_match as sm
 from synchron.models import MediaInfo
-from synchron.ui.scenes import SoundMatchWorker
+from synchron.ui.scenes import AutoMatchWorker, SoundMatchWorker
 from synchron.ui.window import MainWindow
 
 PAL = 23.976 / 25
@@ -131,3 +131,22 @@ def test_another_way_to_read_pictures_does_not_stop_it(window, monkeypatch):
     window.compare_sound()
     window._set_scene_reader("cpu")
     assert len(started) == 1 and window.scene_box.running()
+
+
+def test_automatic_sync_uses_what_the_files_have(window, monkeypatch):
+    started = []
+    monkeypatch.setattr(window, "_start_worker", started.append)
+    window.compare_auto()
+    window.dub_info.has_video = True
+    window._set_scene_reader("cpu")                         # no pictures are read yet, but they may be
+    window.video_info.has_audio = False
+    window.compare_auto()
+    assert all(type(w) is AutoMatchWorker for w in started)
+    assert [[p is not None for p in w._parts] for w in started] == [[True, False], [True, True], [False, True]]
+    window.scene_box.clear()
+    assert window.auto_btn.isEnabled() and started[-1]._parts[1]._cancelled
+
+
+def test_the_result_says_how_much_each_was_used(window):
+    window.scene_box._finish(sm.SceneMatch(1.0, 0.0, matched=0.9, by_scenes=0.08), "")
+    assert "92%" in window.scene_box.label.text() and "8%" in window.scene_box.label.text()
