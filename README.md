@@ -14,6 +14,7 @@ Desktop app (Windows and macOS) to synchronize a video with an external dubbing 
 - Timeline: click to jump, scrub, Shift + wheel to scroll, drag the dub to change the offset (with a lock),
   sharp waveform at every zoom level
 - Cuts in the dub for long pauses, with automatic black-screen detection
+- Sound comparison: finds the speed, the offset and the cuts from the music and the effects, whatever the languages are
 - Scene comparison when the dub is a video too: finds the speed, the offset and the scenes only one of them has
 - The dub's own video can be shown in the corner of the preview, or see-through over the original
 - Audio codec choice: "same as the dub" or a specific encoder (AAC incl. Apple CoreAudio on macOS and Windows

@@ -310,11 +310,12 @@ T: dict[str, tuple[str, str]] = {
     "scene.reader.auto": ("δοκιμή CPU / GPU", "trying CPU / GPU"),
     "scene.reader.cpu": ("με CPU", "on the CPU"),
     "scene.reader.gpu": ("με GPU", "on the GPU"),
-    "scene.found": ("Διαφορές: {n}. Ταχύτητα μεταγλώττισης {speed:.1f}%, μετατόπιση {off:+.2f} s. "
-                    "Κλικ σε μία δείχνει και τις δύο σκηνές.",
-                    "Differences: {n}. Dub speed {speed:.1f}%, offset {off:+.2f} s. Click one to see both scenes."),
-    "scene.only_video": ("{at}   +{d:.1f} s μόνο στο βίντεο", "{at}   +{d:.1f} s only in the video"),
-    "scene.only_dub": ("{at}   −{d:.1f} s μόνο στη μεταγλώττιση", "{at}   −{d:.1f} s only in the dub"),
+    "scene.found": ("Διαφορές: {n}. Ταχύτητα μεταγλώττισης {speed:.1f}%, μετατόπιση {off:+.2f} s. Ταιριάζει το "
+                    "{p:.0f}% των σημείων που συγκρίθηκαν. Κλικ σε μια διαφορά τη δείχνει.",
+                    "Differences: {n}. Dub speed {speed:.1f}%, offset {off:+.2f} s. {p:.0f}% of the places compared "
+                    "match. Click a difference to see it."),
+    "scene.only_video": ("{at}   +{d} s μόνο στο βίντεο", "{at}   +{d} s only in the video"),
+    "scene.only_dub": ("{at}   −{d} s μόνο στη μεταγλώττιση", "{at}   −{d} s only in the dub"),
     "scene.other_speed": ("⚠  {a} – {b}   άλλη ταχύτητα ({pct:+.1f}%)", "⚠  {a} – {b}   another speed ({pct:+.1f}%)"),
     "scene.other_speed.note": ("Τα σημεία με ⚠ έχουν άλλη ταχύτητα και δεν διορθώνονται πλήρως.",
                                "The parts marked ⚠ have another speed and can't be fully corrected."),
@@ -328,6 +329,23 @@ T: dict[str, tuple[str, str]] = {
                             "Comparing scenes needs a dub that is a video, not only audio."),
     "scene.no_match": ("Τα δύο βίντεο δεν δείχνουν τις ίδιες εικόνες.",
                        "The two videos don't show the same pictures."),
+    "sound.compare": ("Σύγκριση ήχου", "Compare sound"),
+    "sound.compare.tip": ("Συγκρίνει τη μουσική και τα εφέ, που είναι συνήθως ίδια σε κάθε γλώσσα: βρίσκει ταχύτητα, "
+                          "μετατόπιση και κοψίματα, και όταν η μεταγλώττιση είναι μόνο ήχος",
+                          "Compares the music and the effects, which are usually the same in every language: finds the "
+                          "speed, the offset and the cuts, also when the dub is only audio"),
+    "sound.comparing": ("Σύγκριση ήχου… {p}%", "Comparing sound… {p}%"),
+    "sound.need_sound": ("Η σύγκριση ήχου χρειάζεται βίντεο που έχει ήχο.",
+                         "Comparing sound needs a video with sound."),
+    "sound.no_match": ("Δεν βρέθηκε σίγουρο ταίριασμα: οι δύο ήχοι δεν έχουν αρκετή κοινή μουσική και εφέ.",
+                       "No reliable match: the two don't share enough music and effects."),
+    "auto.compare": ("Αυτόματος συγχρονισμός", "Automatic sync"),
+    "auto.compare.tip": ("Συγκρίνει τον ήχο. Όπου δεν φτάνει, συγκρίνει και τις σκηνές, αν η μεταγλώττιση είναι βίντεο",
+                         "Compares the sound. Where that is not enough it also compares the scenes, if the dub is a "
+                         "video"),
+    "auto.used": ("Με τον ήχο: {sound}% · Με τις σκηνές: {scenes}%.", "By sound: {sound}% · By scenes: {scenes}%."),
+    "auto.no_match": ("Δεν βρέθηκε σίγουρο ταίριασμα, ούτε στον ήχο ούτε στις σκηνές.",
+                      "No reliable match, neither in the sound nor in the scenes."),
     # the dub's own picture
     "dubpic.show": ("Εικόνα της μεταγλώττισης", "Show the dub's video"),
     "dubpic.show.tip": ("Δείχνει το βίντεο της μεταγλώττισης πάνω δεξιά. Κλικ πάνω του: μπαίνει διάφανο μπροστά από "
