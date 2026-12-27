@@ -209,6 +209,8 @@ class Exporter:
             cmd += ["-map_metadata", "-1", "-map_chapters", "-1"]
         else:
             cmd += self._video_args(ex, profile.video_path)
+        if not codecs.is_mp4(ex.container):     # no ffmpeg tags in the MKV; before the tags of each track
+            cmd += ["-fflags", "+bitexact", "-metadata:s", "encoder="]
         if audio is None:
             cmd += ["-c:a:0", ex.audio_codec, "-b:a:0", ex.audio_bitrate or "192k"]
         elif copy_dub:
@@ -228,9 +230,8 @@ class Exporter:
                     "-disposition:a:1", "0"]
         cmd += subtitle_args or []
         if not codecs.is_mp4(ex.container):
-            # no ffmpeg tags in the MKV; the dub says Synchron, its DURATION counts as a statistic (as in mkvmerge)
-            cmd += ["-fflags", "+bitexact", "-metadata:s", "encoder=", "-metadata:s:a:0", f"encoder={APP_NAME}",
-                    "-metadata:s:a:0", "_STATISTICS_TAGS=DURATION"]
+            # the dub says Synchron, its DURATION counts as a statistic (as in mkvmerge)
+            cmd += ["-metadata:s:a:0", f"encoder={APP_NAME}", "-metadata:s:a:0", "_STATISTICS_TAGS=DURATION"]
             if ex.transcode_video and not audio_only:
                 cmd += ["-metadata:s:v:0", f"encoder={APP_NAME}"]
 

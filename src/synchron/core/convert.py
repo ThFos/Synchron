@@ -10,7 +10,7 @@ from pathlib import Path
 from synchron import APP_NAME
 from synchron.core.codecs import (BY_KEY, FULL_LEVEL, MP4_COPY, MP4_VIDEO_OK, _dub_codec, _ffprobe_json,
                                   channel_plan, encoder_args, fit_bitrate, kbps, language_code, missing_layout,
-                                  same_quality, subtitle_args)
+                                  same_quality, stored_as, subtitle_args)
 
 DOWNMIX = {8: "7.1", 6: "5.1", 2: "stereo", 1: "mono"}
 
@@ -124,7 +124,7 @@ def command(ffmpeg: str, m: Media, s: ConvertSettings, out: str) -> list[str]:
     for t in m.tracks:
         if t.index not in chosen and s.with_picture:
             cmd += ["-map", f"0:a:{t.index}"]             # another language: stays as it is
-            args += [f"-c:a:{n}", "copy"]
+            args += [f"-c:a:{n}", *stored_as(t.codec, suffix[1:], n)]
             n += 1
         elif t.index in chosen:
             cmd += ["-map", f"0:a:{t.index}"]
@@ -144,7 +144,7 @@ def command(ffmpeg: str, m: Media, s: ConvertSettings, out: str) -> list[str]:
             n += 1
             if s.with_picture and s.keep_original and br != "copy":
                 cmd += ["-map", f"0:a:{t.index}"]
-                args += [f"-c:a:{n}", "copy", f"-disposition:a:{n}", "0"]
+                args += [f"-c:a:{n}", *stored_as(t.codec, suffix[1:], n), f"-disposition:a:{n}", "0"]
                 n += 1
     if suffix != ".mp4":
         cmd += ["-fflags", "+bitexact", "-metadata:s", "encoder="]     # no ffmpeg tags, as in the export
