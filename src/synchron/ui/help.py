@@ -78,6 +78,9 @@ E-AC3, AC3, TrueHD, DTS, MP3, MP2, Opus, Vorbis, FLAC, ALAC, WavPack, TTA, PCM.<
 εικόνες και βρίσκει ταχύτητα, μετατόπιση και τις σκηνές που υπάρχουν μόνο στο ένα. Σημεία με ⚠ έχουν άλλη ταχύτητα
 από το υπόλοιπο και δεν διορθώνονται πλήρως. Κλικ σε μια διαφορά δείχνει και τις δύο σκηνές. Με τα κουτάκια
 διαλέγεις ποιες θα κοπούν, ή όλες μαζί. Η λίστα μένει και μετά την εφαρμογή, για να διαλέξεις κι άλλες.</p>
+<p>Η <b>Σύγκριση ήχου</b> βρίσκει τα ίδια από τη μουσική και τα εφέ, που είναι συνήθως κοινά σε κάθε γλώσσα. Δουλεύει
+και όταν η μεταγλώττιση είναι μόνο ήχος, και βρίσκει μετατοπίσεις από 0,04 s. Αν οι δύο ήχοι έχουν λίγα κοινά, το λέει
+αντί να μαντέψει.</p>
 <p>Η <b>Εικόνα της μεταγλώττισης</b> (κάτω από το βίντεο) δείχνει το βίντεό της πάνω δεξιά. Κλικ πάνω του το βάζει
 διάφανο μπροστά από το αρχικό, με όση <b>αδιαφάνεια</b> ορίσεις· ξανά κλικ το επιστρέφει στη γωνία.</p>
 
@@ -164,6 +167,9 @@ re-encoded (same codec with “auto”).</p>
 the offset and the scenes that only one of them has. Parts marked ⚠ have another speed than the rest and can't be
 fully corrected. Click a difference to see both scenes. The tick boxes choose which ones are cut, or all of them.
 The list stays after applying, so you can choose others.</p>
+<p><b>Compare sound</b> finds the same from the music and the effects, which are usually shared by every language. It
+also works when the dub is only audio, and finds shifts from 0.04 s. If the two sounds share too little, it says so
+instead of guessing.</p>
 <p><b>Show the dub's video</b> (under the video) shows its picture at the top right. Click it to lay it see-through
 over the original, with the <b>opacity</b> you set; click again to put it back in the corner.</p>
 
@@ -214,6 +220,10 @@ KEYS = [
 # Changelog — newest first: (version, [(Greek, English), ...]). Add an entry here with every change.
 CHANGELOG = [
     ("next", [
+        ("<b>Σύγκριση ήχου</b>: βρίσκει ταχύτητα, μετατόπιση και κοψίματα από τη μουσική και τα εφέ, και όταν η "
+         "μεταγλώττιση είναι μόνο ήχος.",
+         "<b>Compare sound</b>: finds the speed, the offset and the cuts from the music and the effects, also when the "
+         "dub is only audio."),
         ("Εργαλεία → <b>Μαζική μετατροπή ήχου</b>: πολλά αρχεία σε άλλον codec, με την εικόνα ή μόνο ο ήχος.",
          "Tools → <b>Batch audio conversion</b>: many files to another codec, with the picture or audio only."),
         ("Εργαλεία → <b>Ουρά εξαγωγών</b>: πολλά έργα εξάγονται το ένα μετά το άλλο, με τις ρυθμίσεις του το καθένα.",
