@@ -34,7 +34,7 @@ _NEAR_WINDOW_S = 8
 _NEAR_CLEAR = 8.0
 MIN_JUMP_S = 0.04             # a smaller change of the offset is left alone: one picture
 _SAME_FIT_S = 0.3             # a cut fits as well as the best one if it loses no more than so many seconds of sound
-_QUIET = 0.5                  # so near to the quietest level is quiet too
+_QUIETEST = 20                # % of these places that are quiet enough: the end of a sound that fades isn't
 _MIN_PLACES = 4               # seconds in a row with the same offset
 
 
@@ -185,7 +185,7 @@ def _find_cut(video: np.ndarray, dub: np.ndarray, loud: np.ndarray, a: Line, b: 
     cut = cut[total >= total[best] * (1 - _SAME_FIT_S * HZ / len(k))]
     left, right = a.dub_at((k[0] + cut) / HZ), b.dub_at((k[0] + cut + extra) / HZ)      # the dub's two ends there
     level = np.maximum(*(loud[np.clip((end * HZ).astype(int), 0, len(loud) - 1)] for end in (left, right)))
-    cut = cut[level <= level.min() + _QUIET]
+    cut = cut[level <= np.percentile(level, _QUIETEST)]
     v = (k[0] + int(cut[np.abs(cut - best).argmin()])) / HZ
     return Difference(v, a.dub_at(v), gap)
 
