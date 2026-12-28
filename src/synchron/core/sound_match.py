@@ -186,7 +186,7 @@ def _find_cut(video: np.ndarray, dub: np.ndarray, loud: np.ndarray, a: Line, b: 
     left, right = a.dub_at((k[0] + cut) / HZ), b.dub_at((k[0] + cut + extra) / HZ)      # the dub's two ends there
     level = np.maximum(*(loud[np.clip((end * HZ).astype(int), 0, len(loud) - 1)] for end in (left, right)))
     quiet = cut[level <= np.percentile(level, _QUIETEST)]
-    near = np.abs(cut - quiet[np.abs(quiet - best).argmin()]) <= _NEAR_S * HZ
+    near = np.abs(cut - quiet[np.abs(quiet - best).argmin()]) <= HZ          # 1 s
     v = (k[0] + int(cut[near][level[near].argmin()])) / HZ
     return Difference(v, a.dub_at(v), gap)
 
@@ -211,7 +211,9 @@ def match_levels(video: np.ndarray, dub: np.ndarray, on_progress: Callable[[floa
     lines = _pieces(places, tempo)
     if not lines:
         raise NoMatch("the two don't share the same music and effects")
-    loud = np.convolve(dub.mean(axis=1), np.full(HZ // 10, 10 / HZ), "same")
+    power = np.exp(dub)
+    power = (power - power.min(axis=0)).sum(axis=1)     # without what ``levels`` adds: a very quiet sound counts too
+    loud = np.convolve(power, np.full(HZ // 10, 10 / HZ), "same")
     cuts = [_find_cut(v, d, loud, a, b) for a, b in zip(lines, lines[1:])]
     result = SceneMatch(tempo, -lines[0].start / tempo * 1000.0, [c for c in cuts if c.dub_s > 0],
                         matched=len(found) / looked_up, heard=places[:, 0].tolist())
