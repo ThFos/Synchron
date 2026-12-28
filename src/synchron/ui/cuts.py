@@ -51,30 +51,50 @@ def faded(level: np.ndarray, per_s: float, src: float, longest: float) -> float:
     return src + (quietest + some / 2) / per_s if near[quietest] < near[0] / 2 else src
 
 
+def quietest(level: np.ndarray, per_s: float, start: float, end: float) -> tuple[float, bool]:
+    """The dub's quietest second from ``start`` to ``end``, near the first silence, and if it is a silence: a tenth of
+    the sound around it. ``level``, ``per_s``: as in :func:`faded`."""
+    some, first = max(1, round(per_s / 10)), int(start * per_s)
+    near = level[first:int(end * per_s) + some]
+    if len(near) <= some:
+        return start, False
+    near = np.convolve(near, np.full(some, 1 / some), "valid")
+    around = level[max(0, first - int(5 * per_s)):int((end + 5) * per_s)].mean()
+    silent = np.flatnonzero(near <= around / 10)
+    at = int(silent[0]) if len(silent) else 0
+    at += int(near[at:at + int(per_s) if len(silent) else None].argmin())
+    return start + (at + some / 2) / per_s, len(silent) > 0
+
+
 _SAME_BLACK_S = 2.0         # how far from its place a black screen of the dub may be
 _MIN_BLACK_GAP_S = 0.1      # each end of a black screen is found to about one picture
 
 
 def black_cuts(blacks: list[tuple[float, float]], dub_blacks: list[tuple[float, float]], cuts: list[dict],
                offset_ms: float, tempo: float, heard: tuple[np.ndarray, float] | None = None
-               ) -> list[tuple[tuple[float, float], dict]]:
-    """[(black screen of the video, cut for it)]. If the dub has it too (``dub_blacks``, in the dub's seconds), the gap
-    is only the difference: 0, only a cut, if they are as long. ``heard``: the dub's peaks and how many in a second."""
+               ) -> list[tuple[tuple[float, float], dict, bool]]:
+    """[(black screen of the video, cut for it, if it is worth it)]. If the dub has it too (``dub_blacks``, in the dub's seconds), the gap
+    is only the difference: 0, only a cut, if they are as long; that isn't worth it where the
+    sound goes on. ``heard``: the dub's peaks and how many in a second."""
     out, earlier = [], [c["src"] for c in cuts if c["src"]]
     for a, b in sorted(blacks):         # in video order: each gap shifts what follows
         src, gap, room = src_at_video(cuts, a, offset_ms, tempo), b - a, b - a
         there = min(dub_blacks, key=lambda x: abs(x[0] - src), default=(math.inf, math.inf))
-        if abs(there[0] - src) <= _SAME_BLACK_S:
+        in_both, good = abs(there[0] - src) <= _SAME_BLACK_S, True
+        if in_both:
             src, long = there[0], (there[1] - there[0]) / tempo
             gap = gap - long if abs(gap - long) >= _MIN_BLACK_GAP_S else 0.0
             room = min(long, long + gap)
         if any(-0.2 < c - src < max(0.2, room) for c in earlier):
             continue
-        if heard:                       # the end of a sound is heard in the black, not after it
+        if heard and in_both:
+            src, silent = quietest(*heard, src, src + room * tempo + (0 if gap else 1.5))    # no gap: also just after
+            good = silent or gap != 0
+        elif heard:                     # the end of a sound is heard in the black, not after it
             src = faded(*heard, src, min(1.5, room))
         cut = {"src": round(src, 4), "gap_ms": round(gap * 1000)}
         cuts = sorted([*cuts, cut], key=lambda c: c["src"])
-        out.append(((a, b), cut))
+        out.append(((a, b), cut, good))
     return out
 
 

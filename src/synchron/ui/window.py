@@ -1392,11 +1392,11 @@ class MainWindow(QMainWindow):
         inner = [(a, b) for a, b in found if a > 0.5 and (not dur or b < dur - 0.5)]
         self.black_list.clear()
         cuts = self._black_cuts(inner)
-        for (a, b), cut in cuts:
-            it = QListWidgetItem(tr("cut.black_item" if cut["gap_ms"] else "cut.black_same", a=fmt_pos(a), b=fmt_pos(b),
-                                    d=cut["gap_ms"] / 1000))
+        for (a, b), cut, good in cuts:
+            key = "cut.black_item" if cut["gap_ms"] else "cut.black_same" if good else "cut.black_sound"
+            it = QListWidgetItem(tr(key, a=fmt_pos(a), b=fmt_pos(b), d=cut["gap_ms"] / 1000))
             it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            it.setCheckState(Qt.CheckState.Checked)
+            it.setCheckState(Qt.CheckState.Checked if good else Qt.CheckState.Unchecked)
             it.setData(Qt.ItemDataRole.UserRole, (a, b))
             self.black_list.addItem(it)
         has = bool(cuts)
@@ -1414,7 +1414,7 @@ class MainWindow(QMainWindow):
         items = [self.black_list.item(i) for i in range(self.black_list.count())]
         blacks = [it.data(Qt.ItemDataRole.UserRole) for it in items if it.checkState() == Qt.CheckState.Checked]
         added = 0
-        for _, cut in self._black_cuts(blacks):
+        for _, cut, _ in self._black_cuts(blacks):
             if self._add_cut(cut["src"], cut["gap_ms"], quiet=True):
                 added += 1
         self.black_box.setVisible(False)

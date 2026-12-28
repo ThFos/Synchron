@@ -76,9 +76,9 @@ def test_a_failed_search_leaves_nothing_open(window, monkeypatch):
 def test_every_black_screen_is_cut_and_only_what_the_dub_lacks_is_added():
     blacks, dub = [(10, 12), (30, 31), (50, 53), (70, 72)], [(9, 10.5), (28.6, 29.6), (48.5, 52.5)]
     found = black_cuts(blacks, dub, [], 1000, 1.0)
-    assert [(at[0], cut["src"], cut["gap_ms"]) for at, cut in found] == [(10, 9, 500), (30, 28.6, 0), (50, 48.5, -1000),
+    assert [(at[0], cut["src"], cut["gap_ms"]) for at, cut, _ in found] == [(10, 9, 500), (30, 28.6, 0), (50, 48.5, -1000),
                                                                              (70, 69.5, 2000)]
-    assert black_cuts(blacks, dub, [cut for _, cut in found], 1000, 1.0) == []      # not twice
+    assert black_cuts(blacks, dub, [cut for _, cut, _ in found], 1000, 1.0) == []      # not twice
 
 
 def test_a_cut_waits_until_the_sound_has_faded():
@@ -86,8 +86,18 @@ def test_a_cut_waits_until_the_sound_has_faded():
     level = np.where(t < 10, 0.5, 0.5 * np.exp(-5 * (t - 10))) + 0.001 + 0.4 * (t > 11.2)      # then a voice
     assert 10.8 < faded(level, 200, 10.0, 1.5) < 11.2
     assert faded(level, 200, 5.0, 1.5) == 5.0 and faded(level, 200, 19.99, 1.5) == 19.99
-    (_, cut), = black_cuts([(10, 13)], [], [], 0, 1.0, (level, 200))
+    (_, cut, _), = black_cuts([(10, 13)], [], [], 0, 1.0, (level, 200))
     assert 10.8 < cut["src"] < 11.2 and cut["gap_ms"] == 3000
+
+
+def test_a_black_screen_in_both_is_cut_only_in_a_silence():
+    t = np.arange(0, 60, 0.005)
+    beats = 0.3 + 0.2 * np.sin(12 * t)                  # music: it gets lower and louder all the time
+    level = np.where((t > 21.3) & (t < 22.7), 0.005, beats)
+    blacks = [(20, 23), (40, 43)]
+    (_, cut, good), (_, _, over_music) = black_cuts(blacks, blacks, [], 0, 1.0, (level, 200))
+    assert good and 21.3 < cut["src"] < 22.7 and cut["gap_ms"] == 0
+    assert not over_music
 
 
 def test_the_dubs_picture_is_searched_too(window, tmp_path):
@@ -101,4 +111,4 @@ def test_the_dubs_picture_is_searched_too(window, tmp_path):
     finish(window)
     window._add_black_cuts()
     (cut,) = window.cuts
-    assert cut["src"] == pytest.approx(2, abs=0.1) and cut["gap_ms"] == pytest.approx(1000, abs=90)
+    assert 1.9 < cut["src"] < 3.1 and cut["gap_ms"] == pytest.approx(1000, abs=90)

@@ -303,6 +303,7 @@ T: dict[str, tuple[str, str]] = {
     "cut.found_cut": ("Οι μαύρες οθόνες έχουν ήδη κοψίματα.", "The black screens already have cuts."),
     "cut.black_item": ("■  {a} – {b}   (κενό {d:+.1f} s)", "■  {a} – {b}   (gap {d:+.1f} s)"),
     "cut.black_same": ("■  {a} – {b}   (χωρίς κενό)", "■  {a} – {b}   (no gap)"),
+    "cut.black_sound": ("■  {a} – {b}   (ο ήχος συνεχίζει)", "■  {a} – {b}   (the sound goes on)"),
     "cut.add_selected": ("Προσθήκη ως κοψίματα", "Add as cuts"),
     # comparing the scenes
     "scene.compare": ("Σύγκριση σκηνών", "Compare scenes"),
