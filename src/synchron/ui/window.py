@@ -1393,14 +1393,15 @@ class MainWindow(QMainWindow):
         self.black_list.clear()
         cuts = self._black_cuts(inner)
         for (a, b), cut in cuts:
-            it = QListWidgetItem(tr("cut.black_item", a=fmt_pos(a), b=fmt_pos(b), d=cut["gap_ms"] / 1000))
+            it = QListWidgetItem(tr("cut.black_item" if cut["gap_ms"] else "cut.black_same", a=fmt_pos(a), b=fmt_pos(b),
+                                    d=cut["gap_ms"] / 1000))
             it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             it.setCheckState(Qt.CheckState.Checked)
             it.setData(Qt.ItemDataRole.UserRole, (a, b))
             self.black_list.addItem(it)
         has = bool(cuts)
         self.black_lbl.setText(tr("cut.found", n=len(cuts)) if has else
-                               tr("cut.found_same" if inner else "cut.found_none"))
+                               tr("cut.found_cut" if inner else "cut.found_none"))
         self.black_list.setVisible(has)
         self.black_add.setVisible(has)
         self.black_cancel.setVisible(True)

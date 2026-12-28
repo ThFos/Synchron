@@ -59,17 +59,17 @@ def black_cuts(blacks: list[tuple[float, float]], dub_blacks: list[tuple[float, 
                offset_ms: float, tempo: float, heard: tuple[np.ndarray, float] | None = None
                ) -> list[tuple[tuple[float, float], dict]]:
     """[(black screen of the video, cut for it)]. If the dub has it too (``dub_blacks``, in the dub's seconds), the gap
-    is only the difference, and nothing if they are as long. ``heard``: the dub's peaks and how many in a second."""
+    is only the difference: 0, only a cut, if they are as long. ``heard``: the dub's peaks and how many in a second."""
     out, earlier = [], [c["src"] for c in cuts if c["src"]]
     for a, b in sorted(blacks):         # in video order: each gap shifts what follows
         src, gap, room = src_at_video(cuts, a, offset_ms, tempo), b - a, b - a
         there = min(dub_blacks, key=lambda x: abs(x[0] - src), default=(math.inf, math.inf))
         if abs(there[0] - src) <= _SAME_BLACK_S:
             src, long = there[0], (there[1] - there[0]) / tempo
-            gap -= long
+            gap = gap - long if abs(gap - long) >= _MIN_BLACK_GAP_S else 0.0
             room = min(long, long + gap)
-        if abs(gap) < _MIN_BLACK_GAP_S or any(-0.2 < c - src < max(0.2, room) for c in earlier):
-            continue                    # the same in both, or already cut
+        if any(-0.2 < c - src < max(0.2, room) for c in earlier):
+            continue
         if heard:                       # the end of a sound is heard in the black, not after it
             src = faded(*heard, src, min(1.5, room))
         cut = {"src": round(src, 4), "gap_ms": round(gap * 1000)}

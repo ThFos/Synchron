@@ -292,16 +292,17 @@ T: dict[str, tuple[str, str]] = {
                      "Cuts the dub at the playhead (key C)"),
     "cut.detect": ("Εύρεση μαύρων οθονών", "Find black screens"),
     "cut.detect.tip": ("Βρίσκει τις μαύρες οθόνες του βίντεο και προτείνει κοψίματα. Αν η μεταγλώττιση έχει εικόνα, "
-                       "μετράει μόνο όσο διαφέρουν οι δικές της",
-                       "Finds the black screens in the video and suggests cuts. If the dub has a picture, only the "
-                       "difference from its own black screens counts"),
+                       "το κενό είναι μόνο όσο διαφέρουν οι δικές της",
+                       "Finds the black screens in the video and suggests cuts. If the dub has a picture, the "
+                       "gap is only the difference from its own black screens"),
     "cut.detecting": ("Αναζήτηση μαύρων οθονών… {p}%", "Looking for black screens… {p}%"),
     "cut.cancel": ("Ακύρωση", "Cancel"),
     "cut.found": ("Βρέθηκαν {n} μαύρες οθόνες. Τσέκαρε όσες θέλεις και πάτα «Προσθήκη».",
                   "Found {n} black screens. Tick the ones you want and press “Add”."),
     "cut.found_none": ("Δεν βρέθηκαν μαύρες οθόνες στη μέση του βίντεο.", "No black screens found inside the video."),
-    "cut.found_same": ("Η μεταγλώττιση έχει ήδη τις ίδιες μαύρες οθόνες.", "The dub already has the same black screens."),
+    "cut.found_cut": ("Οι μαύρες οθόνες έχουν ήδη κοψίματα.", "The black screens already have cuts."),
     "cut.black_item": ("■  {a} – {b}   (κενό {d:+.1f} s)", "■  {a} – {b}   (gap {d:+.1f} s)"),
+    "cut.black_same": ("■  {a} – {b}   (χωρίς κενό)", "■  {a} – {b}   (no gap)"),
     "cut.add_selected": ("Προσθήκη ως κοψίματα", "Add as cuts"),
     # comparing the scenes
     "scene.compare": ("Σύγκριση σκηνών", "Compare scenes"),

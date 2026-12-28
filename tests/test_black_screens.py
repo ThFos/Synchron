@@ -73,10 +73,11 @@ def test_a_failed_search_leaves_nothing_open(window, monkeypatch):
     assert len(errors) == 1 and window.black_box.isHidden() and window.detect_btn.isEnabled()
 
 
-def test_only_what_the_dubs_black_screens_lack_is_added():
+def test_every_black_screen_is_cut_and_only_what_the_dub_lacks_is_added():
     blacks, dub = [(10, 12), (30, 31), (50, 53), (70, 72)], [(9, 10.5), (28.6, 29.6), (48.5, 52.5)]
     found = black_cuts(blacks, dub, [], 1000, 1.0)
-    assert [(at[0], cut["src"], cut["gap_ms"]) for at, cut in found] == [(10, 9, 500), (50, 48.5, -1000), (70, 69.5, 2000)]
+    assert [(at[0], cut["src"], cut["gap_ms"]) for at, cut in found] == [(10, 9, 500), (30, 28.6, 0), (50, 48.5, -1000),
+                                                                             (70, 69.5, 2000)]
     assert black_cuts(blacks, dub, [cut for _, cut in found], 1000, 1.0) == []      # not twice
 
 
