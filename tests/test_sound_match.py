@@ -71,11 +71,12 @@ def test_a_part_that_only_the_dub_has(two_languages):
 
 def test_a_cut_does_not_split_a_sound_that_fades_in_the_silence_of_the_video(two_languages):
     noise = np.random.default_rng(4).normal(size=4 * sm.RATE).astype(np.float32)
-    fading = noise * (5 + 1500 * np.exp(-8 * np.arange(len(noise)) / sm.RATE))
+    t = np.arange(len(noise)) / sm.RATE
+    fading = noise * (5 + 1500 * np.exp(-9 * t) + 45 * np.exp(-2.2 * t) + 900 * (t > 1.4))      # then a voice
     video, dub = (np.concatenate([cut(x, 0, 150), quiet, cut(x, 150, 300)])
                   for x, quiet in zip(two_languages, (3 * noise[::-1], fading[:int(3.65 * sm.RATE)])))
     d, = compare(video, dub).differences
-    assert d.gap_s == pytest.approx(0.35, abs=0.01) and 150.55 < d.dub_s < 153.65
+    assert d.gap_s == pytest.approx(0.35, abs=0.01) and 151.2 < d.dub_s < 151.4
 
 
 @pytest.mark.parametrize("dub", [sound(300, 5), np.zeros(300 * sm.RATE, np.float32), np.zeros(0, np.float32)])
