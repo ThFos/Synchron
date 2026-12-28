@@ -290,7 +290,7 @@ T: dict[str, tuple[str, str]] = {
     "cut.here": ("✂  Κόψιμο εδώ", "✂  Cut here"),
     "cut.here.tip": ("Κόβει τη μεταγλώττιση στη θέση αναπαραγωγής (πλήκτρο C)",
                      "Cuts the dub at the playhead (key C)"),
-    "cut.detect": ("Εντοπισμός μαύρων οθονών", "Find black screens"),
+    "cut.detect": ("Εύρεση μαύρων οθονών", "Find black screens"),
     "cut.detect.tip": ("Βρίσκει τις μαύρες οθόνες του βίντεο και προτείνει κοψίματα",
                        "Finds the black screens in the video and suggests cuts"),
     "cut.detecting": ("Αναζήτηση μαύρων οθονών… {p}%", "Looking for black screens… {p}%"),
@@ -310,12 +310,14 @@ T: dict[str, tuple[str, str]] = {
     "scene.reader.auto": ("δοκιμή CPU / GPU", "trying CPU / GPU"),
     "scene.reader.cpu": ("με CPU", "on the CPU"),
     "scene.reader.gpu": ("με GPU", "on the GPU"),
-    "scene.found": ("Διαφορές: {n}. Ταχύτητα μεταγλώττισης {speed:.1f}%, μετατόπιση {off:+.2f} s. Ταιριάζει το "
-                    "{p:.0f}% των σημείων που συγκρίθηκαν. Κλικ σε μια διαφορά τη δείχνει.",
-                    "Differences: {n}. Dub speed {speed:.1f}%, offset {off:+.2f} s. {p:.0f}% of the places compared "
-                    "match. Click a difference to see it."),
-    "scene.only_video": ("{at}   +{d} s μόνο στο βίντεο", "{at}   +{d} s only in the video"),
-    "scene.only_dub": ("{at}   −{d} s μόνο στη μεταγλώττιση", "{at}   −{d} s only in the dub"),
+    "scene.offset": ("Μετατόπιση {off:+.2f} s", "Offset {off:+.2f} s"),
+    "scene.cut": ("1 κόψιμο", "1 cut"),
+    "scene.cuts": ("{n} κοψίματα", "{n} cuts"),
+    "scene.speed": ("Ταχύτητα {speed}%", "Speed {speed}%"),
+    "scene.matched.tip": ("Ταιριάζει το {p:.0f}% των σημείων που συγκρίθηκαν. Κλικ σε μια διαφορά τη δείχνει.",
+                          "{p:.0f}% of the places compared match. Click a difference to see it."),
+    "scene.only_video": ("{at} · λείπουν {d} από τη μεταγλώττιση", "{at} · {d} missing from the dub"),
+    "scene.only_dub": ("{at} · περισσεύουν {d} στη μεταγλώττιση", "{at} · {d} extra in the dub"),
     "scene.other_speed": ("⚠  {a} – {b}   άλλη ταχύτητα ({pct:+.1f}%)", "⚠  {a} – {b}   another speed ({pct:+.1f}%)"),
     "scene.other_speed.note": ("Τα σημεία με ⚠ έχουν άλλη ταχύτητα και δεν διορθώνονται πλήρως.",
                                "The parts marked ⚠ have another speed and can't be fully corrected."),
@@ -343,7 +345,7 @@ T: dict[str, tuple[str, str]] = {
     "auto.compare.tip": ("Συγκρίνει τον ήχο. Όπου δεν φτάνει, συγκρίνει και τις σκηνές, αν η μεταγλώττιση είναι βίντεο",
                          "Compares the sound. Where that is not enough it also compares the scenes, if the dub is a "
                          "video"),
-    "auto.used": ("Με τον ήχο: {sound}% · Με τις σκηνές: {scenes}%.", "By sound: {sound}% · By scenes: {scenes}%."),
+    "auto.used": ("Ήχος {sound}% · Σκηνές {scenes}%", "Sound {sound}% · Scenes {scenes}%"),
     "auto.no_match": ("Δεν βρέθηκε σίγουρο ταίριασμα, ούτε στον ήχο ούτε στις σκηνές.",
                       "No reliable match, neither in the sound nor in the scenes."),
     # the dub's own picture
