@@ -156,7 +156,7 @@ class AutoMatchWorker(SceneMatchWorker):
 class SceneBox(QFrame):
     """Progress, then the differences found: which of them to cut, and a button that applies them.
 
-    They stay after applying, to choose others without comparing again."""
+    They stay after applying, to choose others without comparing again. Without any, the box closes."""
     showRequested = Signal(object)      # a Hold
     applyRequested = Signal(object, list, bool)     # the match, the differences to cut, applied before?
     runningChanged = Signal(bool)
@@ -264,6 +264,8 @@ class SceneBox(QFrame):
         again, self._applied = self._applied, True
         chosen = [d for d in self.match.differences if d not in self._skipped]
         self.applyRequested.emit(self.match, chosen, again)
+        if not self.list.count():
+            self.clear()                # nothing to choose from
 
     def _show(self, item: QListWidgetItem) -> None:
         self.showRequested.emit(item.data(Qt.ItemDataRole.UserRole)[0])
