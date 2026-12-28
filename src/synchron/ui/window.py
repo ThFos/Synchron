@@ -31,9 +31,9 @@ from synchron.persistence import project_store as ps
 
 from .batch import BatchDialog
 from .convert_dialog import ConvertDialog
-from .cuts import (BlackDetectWorker, CutPreviewWorker, cleanup_previews, player_offset_ms, preview_path, preview_plan,
-                   src_at_video)
-from synchron.gui.hdwave import HDWorker
+from .cuts import (BlackDetectWorker, CutPreviewWorker, black_cuts, cleanup_previews, player_offset_ms, preview_path,
+                   preview_plan, src_at_video)
+from synchron.gui.hdwave import L1, HDWorker
 from .dub_picture import DubPicture, DubPictureBar, DubPlace, Hold, USUAL_OPACITY, dub_place
 from .export_dialog import (DUB_LANGS, ask_file, ask_settings, last_choice, outcome, remember_choice,
                             video_settings)
@@ -143,6 +143,7 @@ class MainWindow(QMainWindow):
         self._start_lock = StartLock()
         self._last_keep_pitch = True
         self._black_worker = None
+        self._blacks: list[list] = []   # black screens found: in the video, in the dub
         self._convert: ConvertDialog | None = None
         self._queue: QueueDialog | None = None
         self._preview_worker = None
@@ -1342,14 +1343,37 @@ class MainWindow(QMainWindow):
         self.black_progress.setValue(0)
         self.black_lbl.setText(tr("cut.detecting", p=0))
         self.detect_btn.setEnabled(False)
-        w = BlackDetectWorker(self.tools.ffmpeg, self.profile.video_path, self.video_info.duration,
-                              start=self._lost_start(self.profile.video_path, "v:0"))
-        w.progress.connect(lambda f: (self.black_progress.setValue(int(f * 100)),
-                                      self.black_lbl.setText(tr("cut.detecting", p=int(f * 100)))))
-        w.done.connect(self._on_black_done)
+        self._blacks = []
+        self._search_black(self.profile.video_path, self.video_info.duration)
+
+    def _search_black(self, path: str, seconds: float) -> None:
+        """In the video, and then in the dub if it has a picture."""
+        files, before = 1 + self._dub_has_picture(), len(self._blacks)
+        w = BlackDetectWorker(self.tools.ffmpeg, path, seconds, start=self._lost_start(path, "v:0"))
+        w.progress.connect(lambda f: (self.black_progress.setValue(int((before + f) / files * 100)),
+                                      self.black_lbl.setText(tr("cut.detecting", p=int((before + f) / files * 100)))))
+        w.done.connect(self._on_black_found)
         w.failed.connect(lambda err: (self._cancel_black(), self._error(err[:400])))
         self._black_worker = w
         self._start_worker(w)
+
+    def _dub_has_picture(self) -> bool:
+        return bool(self.profile.audio_path and self.dub_info and self.dub_info.has_video)
+
+    def _on_black_found(self, found: list) -> None:
+        if self.sender() is not self._black_worker or self.black_box.isHidden():
+            return                              # cancelled meanwhile
+        self._blacks.append(found)
+        if len(self._blacks) == 1 and found and self._dub_has_picture():
+            self._search_black(self.profile.audio_path, self.dub_info.duration)
+        else:
+            self._on_black_done(self._blacks[0])
+
+    def _black_cuts(self, blacks: list) -> list:
+        plan, delay = self._plan(), (self.dub_detail or {}).get("delay") or 0.0
+        in_dub = [(a - delay, b - delay) for a, b in (self._blacks[1] if len(self._blacks) > 1 else [])]
+        heard = (self._dub_hd.l1, self._dub_hd.rate / L1) if self._dub_hd else None
+        return black_cuts(blacks, in_dub, self.cuts, plan.offset_ms, plan.tempo, heard)
 
     def _cancel_black(self) -> None:
         if self._black_worker and self._black_worker.isRunning():
@@ -1367,14 +1391,16 @@ class MainWindow(QMainWindow):
         dur = self.video_info.duration if self.video_info else 0
         inner = [(a, b) for a, b in found if a > 0.5 and (not dur or b < dur - 0.5)]
         self.black_list.clear()
-        for a, b in inner:
-            it = QListWidgetItem(tr("cut.black_item", a=fmt_pos(a), b=fmt_pos(b), d=b - a))
+        cuts = self._black_cuts(inner)
+        for (a, b), cut in cuts:
+            it = QListWidgetItem(tr("cut.black_item", a=fmt_pos(a), b=fmt_pos(b), d=cut["gap_ms"] / 1000))
             it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             it.setCheckState(Qt.CheckState.Checked)
             it.setData(Qt.ItemDataRole.UserRole, (a, b))
             self.black_list.addItem(it)
-        has = bool(inner)
-        self.black_lbl.setText(tr("cut.found", n=len(inner)) if has else tr("cut.found_none"))
+        has = bool(cuts)
+        self.black_lbl.setText(tr("cut.found", n=len(cuts)) if has else
+                               tr("cut.found_same" if inner else "cut.found_none"))
         self.black_list.setVisible(has)
         self.black_add.setVisible(has)
         self.black_cancel.setVisible(True)
@@ -1385,13 +1411,10 @@ class MainWindow(QMainWindow):
             self._error(tr("cut.need_dub"))
             return
         items = [self.black_list.item(i) for i in range(self.black_list.count())]
-        blacks = sorted(it.data(Qt.ItemDataRole.UserRole) for it in items
-                        if it.checkState() == Qt.CheckState.Checked)
+        blacks = [it.data(Qt.ItemDataRole.UserRole) for it in items if it.checkState() == Qt.CheckState.Checked]
         added = 0
-        for a, b in blacks:          # in video order: each new gap shifts what follows
-            plan = self._plan()
-            src = src_at_video(self.cuts, a, plan.offset_ms, plan.tempo)
-            if self._add_cut(src, (b - a) * 1000.0, quiet=True):
+        for _, cut in self._black_cuts(blacks):
+            if self._add_cut(cut["src"], cut["gap_ms"], quiet=True):
                 added += 1
         self.black_box.setVisible(False)
         if added:
@@ -1576,6 +1599,7 @@ class MainWindow(QMainWindow):
             self._error(tr("err.no_sound", file=path))
             return
         self._remember_dir("dub", path)
+        self._cancel_black()            # it was about the previous dub
         if self.profile.audio_path and self.profile.audio_path != path and not self._loading:
             self.cuts = []           # cuts belong to the previous dub
             self._rebuild_cut_rows()

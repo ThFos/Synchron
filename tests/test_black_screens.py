@@ -4,6 +4,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 
+import numpy as np
 import pytest
 from PySide6.QtCore import QSettings
 from PySide6.QtTest import QTest
@@ -11,6 +12,7 @@ from PySide6.QtWidgets import QApplication
 
 from synchron.config import load_config
 from synchron.i18n import tr
+from synchron.ui.cuts import black_cuts, faded
 from synchron.ui.window import MainWindow
 
 pytestmark = pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
@@ -69,3 +71,33 @@ def test_a_failed_search_leaves_nothing_open(window, monkeypatch):
     window.detect_black()
     finish(window)
     assert len(errors) == 1 and window.black_box.isHidden() and window.detect_btn.isEnabled()
+
+
+def test_only_what_the_dubs_black_screens_lack_is_added():
+    blacks, dub = [(10, 12), (30, 31), (50, 53), (70, 72)], [(9, 10.5), (28.6, 29.6), (48.5, 52.5)]
+    found = black_cuts(blacks, dub, [], 1000, 1.0)
+    assert [(at[0], cut["src"], cut["gap_ms"]) for at, cut in found] == [(10, 9, 500), (50, 48.5, -1000), (70, 69.5, 2000)]
+    assert black_cuts(blacks, dub, [cut for _, cut in found], 1000, 1.0) == []      # not twice
+
+
+def test_a_cut_waits_until_the_sound_has_faded():
+    t = np.arange(0, 20, 0.005)
+    level = np.where(t < 10, 0.5, 0.5 * np.exp(-5 * (t - 10))) + 0.001 + 0.4 * (t > 11.2)      # then a voice
+    assert 10.8 < faded(level, 200, 10.0, 1.5) < 11.2
+    assert faded(level, 200, 5.0, 1.5) == 5.0 and faded(level, 200, 19.99, 1.5) == 19.99
+    (_, cut), = black_cuts([(10, 13)], [], [], 0, 1.0, (level, 200))
+    assert 10.8 < cut["src"] < 11.2 and cut["gap_ms"] == 3000
+
+
+def test_the_dubs_picture_is_searched_too(window, tmp_path):
+    dub = str(tmp_path / "d.mkv")
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=64x36:r=25:d=5", "-f", "lavfi", "-i",
+                    "sine=d=5", "-vf", "drawbox=enable='between(t,2,3)':color=black:t=fill", "-c:v", "mpeg4", dub],
+                   check=True)
+    window.set_dub(dub, mark=False)
+    window.detect_black()
+    finish(window)
+    finish(window)
+    window._add_black_cuts()
+    (cut,) = window.cuts
+    assert cut["src"] == pytest.approx(2, abs=0.1) and cut["gap_ms"] == pytest.approx(1000, abs=90)

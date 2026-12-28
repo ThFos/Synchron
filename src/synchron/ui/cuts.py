@@ -1,6 +1,7 @@
 """Cuts in the dub: position maths, preview audio and black-screen detection."""
 from __future__ import annotations
 
+import math
 import os
 import re
 import shutil
@@ -12,6 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 from PySide6.QtCore import QThread, Signal
 
 from synchron.core.cuts import active_cuts, place_parts
@@ -33,6 +35,47 @@ def src_at_video(cuts: list[dict], video_s: float, offset_ms: float, tempo: floa
     heard = [p for p in place_parts(cuts, tempo) if p.heard]
     part = next((p for p in heard if at < p.stop), heard[-1])
     return max(0.0, part.src + max(at - part.start, part.hidden if part.index else at - part.start))
+
+
+def faded(level: np.ndarray, per_s: float, src: float, longest: float) -> float:
+    """The dub's second, at most ``longest`` after ``src``, where the sound at ``src`` has faded: the quietest place
+    before another sound begins. ``src`` if it doesn't fade. ``level``: the dub's peaks, ``per_s`` in a second."""
+    some = max(1, round(per_s / 10))
+    first = int(src * per_s)
+    near = level[first:first + int(longest * per_s) + some]
+    if len(near) <= some:
+        return src
+    near = np.convolve(near, np.full(some, 1 / some), "valid")
+    louder = np.flatnonzero(near > 2 * np.minimum.accumulate(near))
+    quietest = int(near[:louder[0] if len(louder) else None].argmin())
+    return src + (quietest + some / 2) / per_s if near[quietest] < near[0] / 2 else src
+
+
+_SAME_BLACK_S = 2.0         # how far from its place a black screen of the dub may be
+_MIN_BLACK_GAP_S = 0.1      # each end of a black screen is found to about one picture
+
+
+def black_cuts(blacks: list[tuple[float, float]], dub_blacks: list[tuple[float, float]], cuts: list[dict],
+               offset_ms: float, tempo: float, heard: tuple[np.ndarray, float] | None = None
+               ) -> list[tuple[tuple[float, float], dict]]:
+    """[(black screen of the video, cut for it)]. If the dub has it too (``dub_blacks``, in the dub's seconds), the gap
+    is only the difference, and nothing if they are as long. ``heard``: the dub's peaks and how many in a second."""
+    out, earlier = [], [c["src"] for c in cuts if c["src"]]
+    for a, b in sorted(blacks):         # in video order: each gap shifts what follows
+        src, gap, room = src_at_video(cuts, a, offset_ms, tempo), b - a, b - a
+        there = min(dub_blacks, key=lambda x: abs(x[0] - src), default=(math.inf, math.inf))
+        if abs(there[0] - src) <= _SAME_BLACK_S:
+            src, long = there[0], (there[1] - there[0]) / tempo
+            gap -= long
+            room = min(long, long + gap)
+        if abs(gap) < _MIN_BLACK_GAP_S or any(-0.2 < c - src < max(0.2, room) for c in earlier):
+            continue                    # the same in both, or already cut
+        if heard:                       # the end of a sound is heard in the black, not after it
+            src = faded(*heard, src, min(1.5, room))
+        cut = {"src": round(src, 4), "gap_ms": round(gap * 1000)}
+        cuts = sorted([*cuts, cut], key=lambda c: c["src"])
+        out.append(((a, b), cut))
+    return out
 
 
 # ---------------------------------------------------------------- preview audio
