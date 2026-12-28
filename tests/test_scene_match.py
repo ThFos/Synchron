@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import time
+from dataclasses import replace
 from types import SimpleNamespace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -314,6 +315,13 @@ def test_all_or_none(window):
     box.all.click()
     box.apply_btn.click()
     assert window.sync_settings().cuts == [] and window.sync_settings().offset_ms == 3110.3
+
+
+def test_with_nothing_to_choose_the_box_closes_after_applying(window):
+    box = window.scene_box
+    box._finish(replace(MATCH, differences=[], other_speed=[]), "")
+    box.apply_btn.click()
+    assert box.match is None and window.sync_settings().offset_ms == 3110.3
 
 
 def test_a_click_on_a_tick_box_only_ticks(window):
