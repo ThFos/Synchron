@@ -250,3 +250,17 @@ def test_every_part_is_drawn_where_it_is():
     assert blue[0] > 200 and blue[2] > 200                  # heard: 0-10 and 15-25
     assert max(blue[1], blue[3], blue[4]) < 130             # the gap, the deleted part, after the dub
     assert [c.part_at(s) for s in (5, 12.5, 20, 30, 40)] == [0, None, 1, 2, None]
+
+
+def test_the_picture_stays_when_the_window_gets_smaller(window):
+    window._new_waveform()                                  # as for a new project
+    split = window.editor_split
+    window.pages.setCurrentWidget(split)
+    window.resize(1280, 1400)
+    window.show()
+    QApplication.processEvents()
+    split.setSizes([split.height() // 2] * 2)
+    window.resize(1280, 830)
+    QApplication.processEvents()
+    picture, waveform = split.sizes()
+    assert picture == pytest.approx(waveform, abs=10)
