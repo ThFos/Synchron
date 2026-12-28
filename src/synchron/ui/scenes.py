@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from PySide6.QtCore import QSignalBlocker, Qt, QThread, Signal
 from PySide6.QtWidgets import (QCheckBox, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QProgressBar,
-                               QSizePolicy, QVBoxLayout)
+                               QVBoxLayout)
 
 from synchron.core.scene_match import Difference, NoMatch, SceneMatch, compare_scenes, fps_pair
 from synchron.core.sound_match import compare_sound
@@ -161,10 +161,6 @@ class SceneBox(QFrame):
         self.bar = QProgressBar()
         self.bar.setRange(0, 100)
         self.list = QListWidget()
-        self.list.setMinimumHeight(1)       # else Qt keeps room for about three lines
-        self.list.setMaximumHeight(170)
-        self.list.setSizeAdjustPolicy(QListWidget.SizeAdjustPolicy.AdjustToContents)     # no empty lines
-        self.list.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Maximum)
         self.list.itemPressed.connect(self._on_pressed)     # not sent for the tick box
         self.list.itemClicked.connect(self._on_clicked)
         self.list.itemActivated.connect(self._show)     # Enter
@@ -306,6 +302,8 @@ class SceneBox(QFrame):
             self.list.addItem(it)
         blocked.unblock()
         self.list.setVisible(self.list.count() > 0)
+        rows = sum(self.list.sizeHintForRow(i) for i in range(self.list.count()))
+        self.list.setFixedHeight(min(170, rows + 2 * self.list.frameWidth()))       # no empty lines
         self._refresh_choice()
         if running:
             self._show_running()
