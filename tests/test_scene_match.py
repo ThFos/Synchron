@@ -23,7 +23,7 @@ from synchron.core import sync_engine
 from synchron.core.ffmpeg_utils import FFmpegError, run_streaming
 from synchron.models import MediaInfo, SyncSettings
 from synchron.ui.cuts import video_pos_of_src
-from synchron.ui.scenes import matched_settings, result_lines
+from synchron.ui.scenes import matched_settings, result_lines, summary
 from synchron.ui.window import MainWindow
 
 PAL = 23.976 / 25
@@ -340,6 +340,13 @@ def test_all_or_none(window):
     box.all.click()
     box.apply_btn.click()
     assert window.sync_settings().cuts == [] and window.sync_settings().offset_ms == 3110.3
+
+
+def test_the_result_says_only_what_changes():
+    assert summary(sm.SceneMatch(1.0, 4004, [])) == "Offset +4.00 s"
+    assert summary(MATCH) == "Offset +3.11 s · 2 cuts · Speed 95.9%"
+    assert summary(sm.SceneMatch(0.9998, 0, [sm.Difference(400, 396, 300)])) == "Offset +0.00 s · 1 cut · Speed 99.98%"
+    assert result_lines(sm.SceneMatch(1.0, 0, [sm.Difference(400.2, 396, 300)]))[0][1] == "6:40.2 · 5:00 missing from the dub"
 
 
 def test_with_nothing_to_choose_the_box_closes_after_applying(window):
