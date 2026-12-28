@@ -173,7 +173,7 @@ def _pieces(places: np.ndarray, tempo: float) -> list[Line]:
 
 def _find_cut(video: np.ndarray, dub: np.ndarray, loud: np.ndarray, a: Line, b: Line) -> Difference:
     """Where the dub leaves line ``a`` for ``b``: the place after which ``b`` fits better. In a silence many places fit
-    as well: the nearest where the dub is quiet too (``loud``: its level), so that no sound is cut in two."""
+    as well: the quietest of the dub near the first quiet one (``loud``: its level), so that no sound is cut in two."""
     gap = (a.start - b.start) / b.tempo                  # + the video has more, - the dub has more
     extra = max(0, round(gap * HZ))
     k = np.arange(max(0, int((a.last - _NEAR_WINDOW_S) * HZ)), min(len(video), int((b.first + _NEAR_WINDOW_S) * HZ)))
@@ -185,8 +185,9 @@ def _find_cut(video: np.ndarray, dub: np.ndarray, loud: np.ndarray, a: Line, b: 
     cut = cut[total >= total[best] * (1 - _SAME_FIT_S * HZ / len(k))]
     left, right = a.dub_at((k[0] + cut) / HZ), b.dub_at((k[0] + cut + extra) / HZ)      # the dub's two ends there
     level = np.maximum(*(loud[np.clip((end * HZ).astype(int), 0, len(loud) - 1)] for end in (left, right)))
-    cut = cut[level <= np.percentile(level, _QUIETEST)]
-    v = (k[0] + int(cut[np.abs(cut - best).argmin()])) / HZ
+    quiet = cut[level <= np.percentile(level, _QUIETEST)]
+    near = np.abs(cut - quiet[np.abs(quiet - best).argmin()]) <= _NEAR_S * HZ
+    v = (k[0] + int(cut[near][level[near].argmin()])) / HZ
     return Difference(v, a.dub_at(v), gap)
 
 
