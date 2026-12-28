@@ -27,7 +27,8 @@ def test_only_long_silent_parts_are_unsure():
 
 
 def test_a_long_scene_that_only_the_video_has_is_not_silent():
-    assert not unsure_parts(match(1, [(400, 300.0)], [(0, 395), (705, 1000)]), 1000)
+    for cut in (399, 400, 405):
+        assert not unsure_parts(match(1, [(cut, 300.0)], [(0, 402), (699, 1000)]), 1000)
 
 
 def test_the_scenes_are_not_read_without_need():

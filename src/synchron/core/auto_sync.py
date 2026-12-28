@@ -12,8 +12,13 @@ from synchron.core.scene_match import Difference, NoMatch, SceneMatch
 
 _SILENT_S = 120.0             # a part without clear sound may be this long if the offset is the same after it,
 _SILENT_JUMP_S = 15.0         # and this long if it isn't: then the place of the cut isn't certain
+_AROUND_S = 8.0               # a cut may be this far outside its part: so long is what is compared at each second
 MIN_SOUND = 0.3               # with less of the film clear, only the pictures count
 _SAME_S = 0.15                # how far apart the two may find the offset after a part
+
+
+def _cuts_in(match: SceneMatch, a: float, b: float) -> list[Difference]:
+    return [d for d in match.differences if a - _AROUND_S <= d.video_s <= b + _AROUND_S]
 
 
 def unsure_parts(sound: SceneMatch, seconds: float) -> list[tuple[float, float]]:
@@ -21,8 +26,8 @@ def unsure_parts(sound: SceneMatch, seconds: float) -> list[tuple[float, float]]
     edges = [0.0, *sound.heard, max(seconds, sound.heard[-1])]
     out = []
     for a, b in zip(edges, edges[1:]):
-        cuts = [d.gap_s for d in sound.differences if a <= d.video_s <= b]
-        silent = b - a - sum(max(0.0, gap) for gap in cuts)     # the dub can't be heard in what only the video has
+        cuts = _cuts_in(sound, a, b)
+        silent = b - a - sum(max(0.0, d.gap_s) for d in cuts)   # the dub can't be heard in what only the video has
         if silent > (_SILENT_JUMP_S if cuts else _SILENT_S):
             out.append((a, b))
     return out
@@ -42,8 +47,7 @@ def combine(sound: SceneMatch | None, scenes: SceneMatch | None, seconds: float)
         return replace(scenes, by_scenes=1.0) if share > 0.5 else replace(sound, by_scenes=0.0)
     cuts, offset, used = list(sound.differences), sound.offset_ms / 1000, 0.0
     for a, b in parts:
-        seen = [d for d in scenes.differences if a <= d.video_s <= b]
-        heard = [d for d in cuts if a <= d.video_s <= b]
+        seen, heard = _cuts_in(scenes, a, b), [d for d in _cuts_in(sound, a, b) if d in cuts]
         total = sum(d.gap_s for d in seen)
         if a == 0:                                              # the sound knows only the offset after it
             offset -= total
