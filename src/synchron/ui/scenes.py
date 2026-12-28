@@ -59,7 +59,7 @@ def _length(sec: float) -> str:
 def summary(match: SceneMatch) -> str:
     """The offset, and the cuts and the speed if there are any to set."""
     n, speed = len(match.differences), match.tempo * 100
-    parts = [tr("scene.offset", off=match.offset_ms / 1000)]
+    parts = [tr("scene.offset", off=round(match.offset_ms / 1000, 2) + 0.0)]
     if n:
         parts.append(tr("scene.cut" if n == 1 else "scene.cuts", n=n))
     if abs(speed - 100) >= 0.005:
