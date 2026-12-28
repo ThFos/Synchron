@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import math
+import shutil
+import subprocess
 
 import pytest
 
@@ -38,6 +40,19 @@ def test_positive_offset_uses_adelay() -> None:
     plan = sync_engine.build_plan(SyncSettings(offset_ms=250))
     f = sync_engine.audio_filter(plan, apply_tempo=True)
     assert "adelay=250:all=1" in f
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
+def test_the_silence_before_a_slower_dub_has_times(tmp_path) -> None:
+    plan = sync_engine.build_plan(SyncSettings(offset_ms=2000, enable_time_stretch=True, stretch_factor=0.96))
+    out = str(tmp_path / "out.mka")
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=d=5", "-filter_complex",
+                    sync_engine.audio_filter(plan, apply_tempo=True, input_label="0:a"), "-map", "[a]", "-c:a", "ac3",
+                    out], check=True)
+    times = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "packet=pts_time", "-of", "csv=p=0", out],
+                           capture_output=True, text=True, check=True).stdout.replace(",", "").split()
+    steps = [float(b) - float(a) for a, b in zip(times, times[1:])]
+    assert len(steps) > 150 and max(steps) < 0.05 and min(steps) > 0.02
 
 
 def test_negative_offset_uses_atrim() -> None:

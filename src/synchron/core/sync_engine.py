@@ -91,7 +91,7 @@ def audio_filter(plan: AudioPlan, *, apply_tempo: bool, input_label: str = "1:a"
     if plan.needs_offset:
         if plan.offset_ms > 0:
             d = int(round(plan.offset_ms))
-            chain.append(f"adelay={d}:all=1")
+            chain += [f"adelay={d}:all=1", FIRST_SAMPLE]        # after atempo the silence has no time of its own
         else:
             start = -plan.offset_ms / 1000.0
             chain.append(f"atrim=start={start:.6f}")

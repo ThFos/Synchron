@@ -23,7 +23,9 @@ def test_speed_filters_keep_or_change_pitch():
 def test_audio_filter_without_pitch_resamples():
     plan = sync_engine.build_plan(SyncSettings(offset_ms=200, preserve_pitch=False, **PAL))
     f = sync_engine.audio_filter(plan, apply_tempo=True, sample_rate=44100)
-    assert f == f"[1:a]{sync_engine.FIRST_SAMPLE},asetrate={round(44100 * 23.976 / 25)},aresample=44100,adelay=200:all=1[a]"
+    times = sync_engine.FIRST_SAMPLE
+    assert f == (f"[1:a]{times},asetrate={round(44100 * 23.976 / 25)},aresample=44100,"
+                 f"adelay=200:all=1,{times}[a]")
     assert "atempo" not in f
     # pitch kept: unchanged
     plan = sync_engine.build_plan(SyncSettings(offset_ms=200, **PAL))
