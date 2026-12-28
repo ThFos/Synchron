@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from PySide6.QtCore import QSignalBlocker, Qt, QThread, Signal
 from PySide6.QtWidgets import (QCheckBox, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QProgressBar,
-                               QVBoxLayout)
+                               QSizePolicy, QVBoxLayout)
 
 from synchron.core.scene_match import Difference, NoMatch, SceneMatch, compare_scenes, fps_pair
 from synchron.core.sound_match import compare_sound
@@ -15,7 +15,7 @@ from synchron.i18n import tr
 from synchron.models import SyncSettings
 
 from .dub_picture import Hold
-from .player import fmt_pos
+from .player import fmt_dur, fmt_pos
 from .widgets import Button, hint
 
 log = logging.getLogger(__name__)
@@ -52,6 +52,21 @@ def chosen_settings(sync: SyncSettings, match: SceneMatch, chosen: list[Differen
     return replace(sync, cuts=sorted(cuts, key=lambda c: c["src"]))
 
 
+def _length(sec: float) -> str:
+    return fmt_dur(sec) if sec >= 60 else f"{sec:.{1 if sec >= 1 else 2}f} s"
+
+
+def summary(match: SceneMatch) -> str:
+    """The offset, and the cuts and the speed if there are any to set."""
+    n, speed = len(match.differences), match.tempo * 100
+    parts = [tr("scene.offset", off=match.offset_ms / 1000)]
+    if n:
+        parts.append(tr("scene.cut" if n == 1 else "scene.cuts", n=n))
+    if abs(speed - 100) >= 0.005:
+        parts.append(tr("scene.speed", speed=f"{speed:.{1 if abs(speed - 100) >= 0.05 else 2}f}"))
+    return " · ".join(parts)
+
+
 def result_lines(match: SceneMatch) -> list[tuple[Hold, str, Difference | None]]:
     """[(what to show, text, the difference that can be cut)] for the list of results, in video order.
 
@@ -60,7 +75,7 @@ def result_lines(match: SceneMatch) -> list[tuple[Hold, str, Difference | None]]
     for d in match.differences:
         key = "scene.only_video" if d.gap_s > 0 else "scene.only_dub"
         out.append((Hold(d.video_s, d.dub_s, match.tempo, abs(d.gap_s)),
-                    tr(key, at=fmt_pos(d.video_s), d=f"{abs(d.gap_s):.{1 if abs(d.gap_s) >= 1 else 2}f}"), d))
+                    tr(key, at=fmt_pos(d.video_s), d=_length(abs(d.gap_s))), d))
     for ln in match.other_speed:
         out.append((Hold(ln.first, ln.dub_at(ln.first), ln.tempo, ln.last - ln.first),
                     tr("scene.other_speed", a=fmt_pos(ln.first), b=fmt_pos(ln.last),
@@ -146,7 +161,10 @@ class SceneBox(QFrame):
         self.bar = QProgressBar()
         self.bar.setRange(0, 100)
         self.list = QListWidget()
+        self.list.setMinimumHeight(1)       # else Qt keeps room for about three lines
         self.list.setMaximumHeight(170)
+        self.list.setSizeAdjustPolicy(QListWidget.SizeAdjustPolicy.AdjustToContents)     # no empty lines
+        self.list.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Maximum)
         self.list.itemPressed.connect(self._on_pressed)     # not sent for the tick box
         self.list.itemClicked.connect(self._on_clicked)
         self.list.itemActivated.connect(self._show)     # Enter
@@ -269,6 +287,7 @@ class SceneBox(QFrame):
 
     def refresh(self) -> None:
         running, m = self._worker is not None, self.match
+        self.label.setToolTip(tr("scene.matched.tip", p=m.matched * 100) if m else "")
         self.bar.setVisible(running)
         self.bar.setValue(self._percent)
         self.apply_btn.setVisible(m is not None)
@@ -291,8 +310,7 @@ class SceneBox(QFrame):
         if running:
             self._show_running()
         elif m:
-            text = tr("scene.found", n=len(m.differences), speed=m.tempo * 100, off=m.offset_ms / 1000,
-                      p=m.matched * 100)
-            self.label.setText(text + (" " + tr("scene.other_speed.note") if m.other_speed else ""))
+            text = summary(m)
+            self.label.setText(text + ("\n" + tr("scene.other_speed.note") if m.other_speed else ""))
         else:
             self.label.setText(self._error)
