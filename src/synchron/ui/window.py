@@ -1403,6 +1403,8 @@ class MainWindow(QMainWindow):
         self.black_lbl.setText(tr("cut.found", n=len(cuts)) if has else
                                tr("cut.found_cut" if inner else "cut.found_none"))
         self.black_list.setVisible(has)
+        rows = sum(self.black_list.sizeHintForRow(i) for i in range(self.black_list.count()))
+        self.black_list.setFixedHeight(min(150, rows + 2 * self.black_list.frameWidth()))      # no empty lines
         self.black_add.setVisible(has)
         self.black_cancel.setVisible(True)
         self.black_cancel.setText(tr("ask.save.cancel") if has else "OK")
