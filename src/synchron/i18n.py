@@ -290,7 +290,7 @@ T: dict[str, tuple[str, str]] = {
     "cut.here": ("✂  Κόψιμο εδώ", "✂  Cut here"),
     "cut.here.tip": ("Κόβει τη μεταγλώττιση στη θέση αναπαραγωγής (πλήκτρο C)",
                      "Cuts the dub at the playhead (key C)"),
-    "cut.detect": ("Εύρεση μαύρων οθονών", "Find black screens"),
+    "cut.detect": ("Εντοπισμός μαύρων οθονών", "Find black screens"),
     "cut.detect.tip": ("Βρίσκει τις μαύρες οθόνες του βίντεο και προτείνει κοψίματα",
                        "Finds the black screens in the video and suggests cuts"),
     "cut.detecting": ("Αναζήτηση μαύρων οθονών… {p}%", "Looking for black screens… {p}%"),
