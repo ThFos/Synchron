@@ -100,6 +100,7 @@ class PreviewPlayer(QWidget):
 
         self._video.positionChanged.connect(self._on_video_position)
         self._video.durationChanged.connect(lambda d: self._seek_slider.setRange(0, d))
+        self._video.mediaStatusChanged.connect(self._on_video_status)
         # the dub is only heard: never decode its picture (a cover in an .mp4 can stop the sound)
         self._audio.tracksChanged.connect(self._choose_tracks)
         self._video.tracksChanged.connect(self._choose_video_track)
@@ -164,6 +165,8 @@ class PreviewPlayer(QWidget):
         self._audio.setSource(QUrl.fromLocalFile(audio_path))
         self._choose_tracks()                     # the same file again: tracksChanged doesn't come
         self._audio.setPlaybackRate(self._tempo)  # source change can reset rate
+        if video_path:
+            self._video.pause()                   # a stopped player shows no picture
 
     def set_video_muted(self, muted: bool) -> None:
         self._video_out.setMuted(muted)
@@ -225,6 +228,8 @@ class PreviewPlayer(QWidget):
             self.play()
 
     def play(self) -> None:
+        if self._video.position() >= self._video.duration():
+            self._video.setPosition(0)            # from the end: again from the start
         self._reset_sync_state()
         self._apply_offset_now()
         self._video.play()
@@ -357,6 +362,11 @@ class PreviewPlayer(QWidget):
     def _reset_sync_state(self) -> None:
         self._drift_hits = 0
         self._last_audio_pos = -1
+
+    def _on_video_status(self, status: QMediaPlayer.MediaStatus) -> None:
+        if status == QMediaPlayer.MediaStatus.EndOfMedia:       # stay at the last picture, and stop the dub too
+            self._video.setPosition(self._video.duration())     # first: pause() alone would go to the start
+            self.pause()
 
     def _on_video_position(self, ms: int) -> None:
         if not self._seek_slider.isSliderDown():
