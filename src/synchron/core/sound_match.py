@@ -33,6 +33,8 @@ _NEAR_S = 0.5                 # how far from its line the offset is measured
 _NEAR_WINDOW_S = 8
 _NEAR_CLEAR = 8.0
 MIN_JUMP_S = 0.04             # a smaller change of the offset is left alone: one picture
+_SAME_FIT_S = 0.3             # a cut fits as well as the best one if it loses no more than so many seconds of sound
+_QUIET = 0.5                  # so near to the quietest level is quiet too
 _MIN_PLACES = 4               # seconds in a row with the same offset
 
 
@@ -169,8 +171,9 @@ def _pieces(places: np.ndarray, tempo: float) -> list[Line]:
     return [Line(p[0, 0], p[-1, 0], tempo, float(np.median(p[:, 1]))) for p in joined]
 
 
-def _find_cut(video: np.ndarray, dub: np.ndarray, a: Line, b: Line) -> Difference:
-    """Where the dub leaves line ``a`` for ``b``: the place after which ``b`` fits better."""
+def _find_cut(video: np.ndarray, dub: np.ndarray, loud: np.ndarray, a: Line, b: Line) -> Difference:
+    """Where the dub leaves line ``a`` for ``b``: the place after which ``b`` fits better. In a silence many places fit
+    as well: the nearest where the dub is quiet too (``loud``: its level), so that no sound is cut in two."""
     gap = (a.start - b.start) / b.tempo                  # + the video has more, - the dub has more
     extra = max(0, round(gap * HZ))
     k = np.arange(max(0, int((a.last - _NEAR_WINDOW_S) * HZ)), min(len(video), int((b.first + _NEAR_WINDOW_S) * HZ)))
@@ -178,7 +181,12 @@ def _find_cut(video: np.ndarray, dub: np.ndarray, a: Line, b: Line) -> Differenc
         "ij,ij->i", video[k], _read_at(dub, line.dub_at(k / HZ) * HZ)))]) for line in (a, b))
     cut = np.arange(max(1, len(k) + 1 - extra))
     total = before[cut] + after[-1] - after[np.minimum(cut + extra, len(k))]
-    v = (k[0] + int(total.argmax())) / HZ
+    best = int(total.argmax())
+    cut = cut[total >= total[best] * (1 - _SAME_FIT_S * HZ / len(k))]
+    left, right = a.dub_at((k[0] + cut) / HZ), b.dub_at((k[0] + cut + extra) / HZ)      # the dub's two ends there
+    level = np.maximum(*(loud[np.clip((end * HZ).astype(int), 0, len(loud) - 1)] for end in (left, right)))
+    cut = cut[level <= level.min() + _QUIET]
+    v = (k[0] + int(cut[np.abs(cut - best).argmin()])) / HZ
     return Difference(v, a.dub_at(v), gap)
 
 
@@ -202,7 +210,8 @@ def match_levels(video: np.ndarray, dub: np.ndarray, on_progress: Callable[[floa
     lines = _pieces(places, tempo)
     if not lines:
         raise NoMatch("the two don't share the same music and effects")
-    cuts = [_find_cut(v, d, a, b) for a, b in zip(lines, lines[1:])]
+    loud = np.convolve(dub.mean(axis=1), np.full(HZ // 10, 10 / HZ), "same")
+    cuts = [_find_cut(v, d, loud, a, b) for a, b in zip(lines, lines[1:])]
     result = SceneMatch(tempo, -lines[0].start / tempo * 1000.0, [c for c in cuts if c.dub_s > 0],
                         matched=len(found) / looked_up)
     log.info("Sound: tempo %.5f, offset %.0f ms, %d difference(s), %.0f%% found", tempo, result.offset_ms,
