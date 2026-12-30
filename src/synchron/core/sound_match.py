@@ -15,8 +15,8 @@ from collections.abc import Callable
 import numpy as np
 
 from synchron.core.audio_processor import decode_samples
-from synchron.core.scene_match import (Difference, Line, NoMatch, SceneMatch, _best_path, _join, _peaks,
-                                       fit_lines, known_tempos, main_tempo)
+from synchron.core.scene_match import (MAX_SPEED_DIFF, TOLERANCE_S, Difference, Line, NoMatch, SceneMatch, _best_path,
+                                       _join, _peaks, fit_lines, known_tempos)
 
 log = logging.getLogger(__name__)
 
@@ -36,6 +36,10 @@ MIN_JUMP_S = 0.04             # a smaller change of the offset is left alone: on
 _SAME_FIT_S = 0.3             # a cut fits as well as the best one if it loses no more than so many seconds of sound
 _QUIETEST = 20                # % of these places that are quiet enough: the end of a sound that fades isn't
 _MIN_PLACES = 4               # seconds in a row with the same offset
+_HEARD = 0.25                 # share of the video's seconds with a clear offset, if few places were found
+_MISSED_FROM_S = 25.0         # shorter parts without a place are not looked up again
+_MISSED_S = 30.0              # how far from the offsets next to it such a part is looked up
+_MISSED_CLEAR = 5.0
 
 
 def levels(samples: np.ndarray) -> np.ndarray:
@@ -59,6 +63,10 @@ def _changes(level: np.ndarray) -> np.ndarray:
     d = np.zeros_like(level)
     d[2:-2] = level[4:] + level[3:-1] - level[:-4] - level[1:-3]
     return np.sign(d) * np.sqrt(np.abs(d))
+
+
+def _coarse(level: np.ndarray) -> np.ndarray:
+    return _changes(level[:len(level) // _COARSE * _COARSE].reshape(-1, _COARSE, BANDS).mean(axis=1))
 
 
 def _read_at(rows: np.ndarray, at: np.ndarray) -> np.ndarray:
@@ -95,7 +103,7 @@ def _find_places(video: np.ndarray, dub: np.ndarray, on_progress: Callable[[floa
                  cancelled: Callable[[], bool]) -> tuple[np.ndarray, int]:
     """([(video second, dub second)], places looked up)"""
     hz = HZ // _COARSE
-    v, d = (_changes(x[:len(x) // _COARSE * _COARSE].reshape(-1, _COARSE, BANDS).mean(axis=1)) for x in (video, dub))
+    v, d = _coarse(video), _coarse(dub)
     window = int(WINDOW_S * hz)
     starts = np.arange(0, len(v) - window, int(STEP_S * hz))
     if len(starts) < 2 or len(d) < 2 * window:
@@ -122,16 +130,48 @@ def _find_places(video: np.ndarray, dub: np.ndarray, on_progress: Callable[[floa
     return np.array([(t + middle, at + middle * speed) for t, at in path]).reshape(-1, 2), len(starts)
 
 
-def _speed(places: np.ndarray, apart: int, about: float) -> float:
-    """The speed between most places that are ``apart`` in the list: cuts don't change it. The standard one, unless the
-    dub would drift away from it. ``about``: a speed close to it, so that the pairs with a cut between them don't count:
-    in a short film they can be most of them."""
-    d = places[apart:, :2] - places[:-apart, :2]
-    slopes = d[:, 1] / d[:, 0]
-    slopes = slopes[np.abs(slopes - about) < 0.002]
-    speed = float(np.median(slopes)) if len(slopes) else about
+def _speed(places: np.ndarray, about: float, reach: float, exact_s: float) -> float:
+    """The speed, at most ``reach`` from ``about``, that fits the most pairs of places, to ``exact_s``. Those with a cut
+    between them each show another one. The standard one, unless the dub would drift away from it."""
+    pairs = np.concatenate([places[n:, :2] - places[:-n, :2] for n in 2 ** np.arange(8) if n < len(places)])
+    video, dub = pairs[pairs[:, 0] > 0].T
+    speeds = about + np.linspace(-reach, reach, 1601)
+    fits = [np.count_nonzero(np.abs(dub - speed * video) < exact_s) for speed in speeds]
+    fit = np.abs(dub - speeds[int(np.argmax(fits))] * video) < exact_s
+    speed = float((dub[fit] * video[fit]).sum() / (video[fit] ** 2).sum()) if fit.any() else about
     near = min(known_tempos(), key=lambda t: abs(t - speed))
     return near if abs(near - speed) * np.ptp(places[:, 0]) < MIN_JUMP_S else speed
+
+
+def _find_missed(v: np.ndarray, d: np.ndarray, found: np.ndarray, lines: list[Line], tempo: float,
+                 cancelled: Callable[[], bool]) -> list[tuple[float, float]]:
+    """Look again where no line is, with twice as much video at each place, but only near the lines next to it: a part
+    with few notes between two cuts, or before the first one."""
+    hz, window, reach = HZ // _COARSE, 2 * int(WINDOW_S * HZ // _COARSE), int(_MISSED_S * HZ // _COARSE)
+    out = []
+    on = [found[np.abs(found[:, 1] - ln.dub_at(found[:, 0])) < TOLERANCE_S, 0] for ln in lines]
+    on = [t[(t >= ln.first) & (t <= ln.last)] for t, ln in zip(on, lines)]       # a line may begin at a place beside it
+    ends = [(0.0, 0.0, None), *((t.min(), t.max(), ln) for t, ln in zip(on, lines) if len(t)), (len(v) / hz, 0.0, None)]
+    for (_, first, before), (last, _, after) in zip(ends, ends[1:]):
+        starts = [ln.start for ln in (before, after) if ln]
+        if last - first < _MISSED_FROM_S or not starts:
+            continue
+        low, high = min(starts) * hz - reach, max(starts) * hz + reach
+        for at in np.arange(max(0.0, first - WINDOW_S), min(last + WINDOW_S, len(v) / hz) - window / hz, STEP_S):
+            if cancelled():
+                return []
+            k = int(at * hz)
+            there = _read_at(d, tempo * k + low + tempo * np.arange(int((high - low) / tempo) + window))
+            size = 1 << int(np.ceil(np.log2(len(there) + window)))
+            spectrum = np.fft.rfft(there.T, size) * np.conj(np.fft.rfft(v[k:k + window].T, size))
+            n = len(there) - window
+            fit = np.fft.irfft(spectrum.sum(axis=0), size)[:n] / _window_size(there, window)[:n]
+            best = int(fit.argmax())
+            noise = np.percentile(np.abs(fit), 90) / 1.645      # the median can be 0 where the dub has ended
+            if fit[best] > _MISSED_CLEAR * noise + 1e-9:
+                middle = window / 2
+                out.append(((k + middle) / hz, (tempo * k + low + tempo * (best + middle)) / hz))
+    return out
 
 
 def _measure(video: np.ndarray, dub: np.ndarray, line: Line) -> np.ndarray:
@@ -196,10 +236,12 @@ def match_levels(video: np.ndarray, dub: np.ndarray, on_progress: Callable[[floa
                  cancelled: Callable[[], bool] = lambda: False) -> SceneMatch:
     """Compare the ``levels`` of the two."""
     found, looked_up = _find_places(video, dub, on_progress, cancelled)
-    if len(found) < max(8, 0.15 * looked_up):
+    if len(found) < 8:
         raise NoMatch("the two don't share the same music and effects")
-    tempo = _speed(found, min(15, len(found) // 2), main_tempo(found))
+    tempo = _speed(found, 1.0, MAX_SPEED_DIFF, 0.05)
     rough = _join(fit_lines(found, [tempo]))
+    if missed := _find_missed(_coarse(video), _coarse(dub), found, rough, tempo, cancelled):
+        rough = _join(fit_lines(np.array(sorted([*map(tuple, found), *missed])), [tempo]))
     v, d = _changes(video), _changes(dub)
     clear: dict[float, np.ndarray] = {}
     for line in rough:
@@ -208,9 +250,10 @@ def match_levels(video: np.ndarray, dub: np.ndarray, on_progress: Callable[[floa
                 clear[p[0]] = p
     places = np.array([clear[t] for t in sorted(clear)]).reshape(-1, 3)
     if len(places) >= 2 * _MIN_PLACES:
-        tempo = _speed(places, min(60, len(places) // 2), tempo)
+        tempo = _speed(places, tempo, 0.002, 0.015)
     lines = _pieces(places, tempo)
-    if not lines:
+    # few places were found: they may be only the titles, which another episode has too
+    if not lines or len(found) < 0.15 * looked_up and len(places) < _HEARD * len(video) / HZ:
         raise NoMatch("the two don't share the same music and effects")
     power = np.exp(dub)
     power = (power - power.min(axis=0)).sum(axis=1)     # without what ``levels`` adds: a very quiet sound counts too
