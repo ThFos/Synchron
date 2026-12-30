@@ -182,7 +182,7 @@ def _find_cut(video: np.ndarray, dub: np.ndarray, loud: np.ndarray, a: Line, b: 
     cut = np.arange(max(1, len(k) + 1 - extra))
     total = before[cut] + after[-1] - after[np.minimum(cut + extra, len(k))]
     best = int(total.argmax())
-    cut = cut[total >= total[best] * (1 - _SAME_FIT_S * HZ / len(k))]
+    cut = cut[total >= total[best] - abs(total[best]) * _SAME_FIT_S * HZ / len(k)]       # below 0 if nothing fits
     left, right = a.dub_at((k[0] + cut) / HZ), b.dub_at((k[0] + cut + extra) / HZ)      # the dub's two ends there
     level = np.maximum(*(loud[np.clip((end * HZ).astype(int), 0, len(loud) - 1)] for end in (left, right)))
     quiet = cut[level <= np.percentile(level, _QUIETEST)]

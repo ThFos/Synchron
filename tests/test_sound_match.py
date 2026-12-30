@@ -79,6 +79,13 @@ def test_a_cut_does_not_split_a_sound_that_fades_in_the_silence_of_the_video(two
     assert d.gap_s == pytest.approx(0.35, abs=0.01) and 151.2 < d.dub_s < 151.4
 
 
+def test_a_cut_where_neither_side_fits_gets_a_place():
+    changes = np.random.default_rng(6).normal(size=(60 * sm.HZ, sm.BANDS))
+    a, b = sm.Line(0, 28, 1.0, 0.0), sm.Line(32, 60, 1.0, 0.0)
+    d = sm._find_cut(changes, -changes, np.ones(len(changes)), a, b)
+    assert 20 <= d.video_s <= 40 and d.gap_s == pytest.approx(0)
+
+
 @pytest.mark.parametrize("dub", [sound(300, 5), np.zeros(300 * sm.RATE, np.float32), np.zeros(0, np.float32)])
 def test_another_sound_is_refused(two_languages, dub):
     with pytest.raises(sm.NoMatch):
