@@ -144,7 +144,8 @@ def _measure(video: np.ndarray, dub: np.ndarray, line: Line) -> np.ndarray:
     for shift in range(2 * reach + 1):
         total = np.concatenate([[0], np.cumsum(np.einsum("ij,ij->i", v, d[shift:shift + len(k)]), dtype=np.float64)])
         fit[shift] = total[at + window] - total[at]
-    fit /= np.stack([_window_size(d, window)[at + shift] for shift in range(2 * reach + 1)])
+    size = _window_size(d, window)
+    fit /= np.stack([size[at + shift] for shift in range(2 * reach + 1)])
     best = fit.argmax(axis=0)
     noise = 1.4826 * np.median(np.abs(fit - np.median(fit, axis=0)), axis=0) + 1e-9
     i, col = np.clip(best, 1, 2 * reach - 1), np.arange(len(at))
