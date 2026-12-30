@@ -77,6 +77,26 @@ def test_a_part_that_only_the_dub_has(two_languages):
     assert m.differences[0].gap_s == pytest.approx(-20, abs=0.01)
 
 
+def test_loud_voices_do_not_hide_the_part_before_a_cut():
+    music = sound(300, 1)
+    video, dub = music + 1.5 * sound(300, 2), music + 1.5 * sound(300, 3)
+    m = compare(video, np.concatenate([cut(dub, 0, 40), cut(dub, 44, 300)]))
+    assert m.tempo == 1 and m.offset_ms == pytest.approx(0, abs=10)
+    assert [(d.video_s, d.gap_s) for d in m.differences] == [pytest.approx((40, 4), abs=1)]
+
+
+def test_another_episode_with_the_same_titles_is_refused():
+    titles, end, short = sound(60, 1), sound(50, 2), sound(12, 3)
+    episodes = []
+    for seed in (4, 5):
+        x = sound(1200, seed)
+        for at, same in ((0, titles), (300, short), (500, short), (900, short), (1150, end)):
+            x[at * sm.RATE:at * sm.RATE + len(same)] = same
+        episodes.append(x)
+    with pytest.raises(sm.NoMatch):
+        compare(*episodes)
+
+
 def test_a_cut_does_not_split_a_sound_that_fades_in_the_silence_of_the_video(two_languages):
     noise = np.random.default_rng(4).normal(size=4 * sm.RATE).astype(np.float32)
     t = np.arange(len(noise)) / sm.RATE
