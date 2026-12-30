@@ -270,6 +270,8 @@ class BlackDetectWorker(QThread):
         try:
             self._proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                                           encoding="utf-8", errors="replace", **_no_window_kwargs())
+            if self._cancelled:             # stop() came before there was a process to end
+                self._proc.kill()
             err_lines: list[str] = []
             t = threading.Thread(target=lambda: err_lines.extend(self._proc.stderr), daemon=True)
             t.start()
