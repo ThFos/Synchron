@@ -62,6 +62,14 @@ def test_speed_offset_and_a_small_cut(two_languages, speed):
     assert m.differences[0].video_s == pytest.approx(150, abs=3)
 
 
+def test_a_cut_in_the_middle_of_a_short_film_does_not_change_the_speed():
+    music = sound(200, 1)
+    video, dub = music + 1.2 * sound(200, 2), music + 1.2 * sound(200, 3)       # voices louder than the music
+    m = compare(video, np.concatenate([cut(dub, 0, 100), cut(dub, 106, 200)]))
+    assert m.tempo == 1 and m.offset_ms == pytest.approx(0, abs=10)
+    assert [d.gap_s for d in m.differences] == pytest.approx([6], abs=0.01)
+
+
 def test_a_part_that_only_the_dub_has(two_languages):
     video, dub = two_languages
     m = compare(video, np.concatenate([cut(dub, 0, 120), sound(20, 9), cut(dub, 120, 300)]))

@@ -15,8 +15,8 @@ from collections.abc import Callable
 import numpy as np
 
 from synchron.core.audio_processor import decode_samples
-from synchron.core.scene_match import (MAX_SPEED_DIFF, Difference, Line, NoMatch, SceneMatch, _best_path, _join, _peaks,
-                                       fit_lines, known_tempos)
+from synchron.core.scene_match import (Difference, Line, NoMatch, SceneMatch, _best_path, _join, _peaks,
+                                       fit_lines, known_tempos, main_tempo)
 
 log = logging.getLogger(__name__)
 
@@ -122,13 +122,14 @@ def _find_places(video: np.ndarray, dub: np.ndarray, on_progress: Callable[[floa
     return np.array([(t + middle, at + middle * speed) for t, at in path]).reshape(-1, 2), len(starts)
 
 
-def _speed(places: np.ndarray, apart: int) -> float:
+def _speed(places: np.ndarray, apart: int, about: float) -> float:
     """The speed between most places that are ``apart`` in the list: cuts don't change it. The standard one, unless the
-    dub would drift away from it."""
+    dub would drift away from it. ``about``: a speed close to it, so that the pairs with a cut between them don't count:
+    in a short film they can be most of them."""
     d = places[apart:, :2] - places[:-apart, :2]
     slopes = d[:, 1] / d[:, 0]
-    slopes = slopes[np.abs(slopes - 1) <= MAX_SPEED_DIFF]
-    speed = float(np.median(slopes)) if len(slopes) else 1.0
+    slopes = slopes[np.abs(slopes - about) < 0.002]
+    speed = float(np.median(slopes)) if len(slopes) else about
     near = min(known_tempos(), key=lambda t: abs(t - speed))
     return near if abs(near - speed) * np.ptp(places[:, 0]) < MIN_JUMP_S else speed
 
@@ -197,7 +198,7 @@ def match_levels(video: np.ndarray, dub: np.ndarray, on_progress: Callable[[floa
     found, looked_up = _find_places(video, dub, on_progress, cancelled)
     if len(found) < max(8, 0.15 * looked_up):
         raise NoMatch("the two don't share the same music and effects")
-    tempo = _speed(found, min(15, len(found) // 2))
+    tempo = _speed(found, min(15, len(found) // 2), main_tempo(found))
     rough = _join(fit_lines(found, [tempo]))
     v, d = _changes(video), _changes(dub)
     clear: dict[float, np.ndarray] = {}
@@ -207,7 +208,7 @@ def match_levels(video: np.ndarray, dub: np.ndarray, on_progress: Callable[[floa
                 clear[p[0]] = p
     places = np.array([clear[t] for t in sorted(clear)]).reshape(-1, 3)
     if len(places) >= 2 * _MIN_PLACES:
-        tempo = _speed(places, min(60, len(places) // 2))
+        tempo = _speed(places, min(60, len(places) // 2), tempo)
     lines = _pieces(places, tempo)
     if not lines:
         raise NoMatch("the two don't share the same music and effects")
