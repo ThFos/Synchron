@@ -33,7 +33,7 @@ def matched_settings(sync: SyncSettings, match: SceneMatch, video_fps: float) ->
     video, dub = pair or (sync.video_fps, sync.audio_fps)
     return replace(sync, offset_ms=round(match.offset_ms, 1), cuts=match.cuts(), locked_start=None,
                    enable_fps_conversion=pair is not None, video_fps=video, audio_fps=dub,
-                   enable_time_stretch=plain, stretch_factor=match.tempo if plain else 1.0)
+                   enable_time_stretch=plain, stretch_factor=round(match.tempo, 5) if plain else 1.0)      # as its box
 
 
 def chosen_settings(sync: SyncSettings, match: SceneMatch, chosen: list[Difference], video_fps: float,

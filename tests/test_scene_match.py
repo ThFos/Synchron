@@ -400,6 +400,17 @@ def test_the_findings_stay_after_applying(window):
     assert [c["src"] for c in window.cuts] == [313.9, 397, 500] and box.match is MATCH
 
 
+def test_a_cut_made_by_hand_stays_with_any_speed(window):
+    box = window.scene_box
+    # the box of the speed has 5 decimals
+    box._finish(sm.SceneMatch(1.0012345, 3110.3, MATCH.differences), "")
+    box.apply_btn.click()
+    window._add_cut(500.0, 250)
+    box.list.item(1).setCheckState(OFF)
+    box.apply_btn.click()
+    assert [c["src"] for c in window.cuts] == [313.9, 500]
+
+
 @pytest.mark.parametrize("change", ["offset", "speed", "undo"])
 def test_applying_again_sets_the_speed_and_offset_again(window, change):
     box = window.scene_box
