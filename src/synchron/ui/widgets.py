@@ -492,14 +492,6 @@ class ShiftSpin(QDoubleSpinBox):
         super().stepBy(steps)
 
 
-class SpeedSpin(ShiftSpin):
-    """Takes both 1.005 and 1,005, whichever of the two the language writes."""
-
-    def validate(self, text: str, pos: int):
-        point = self.locale().decimalPoint()
-        return super().validate(text.replace(".", point).replace(",", point), pos)
-
-
 class CutRow(QFrame):
     """A row of the cut list that says when the mouse is over it (to light up its flag)."""
     hovered = Signal(bool)
