@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
@@ -21,4 +22,7 @@ def test_only_a_number_is_typed(typed, text, fps):
     box.lineEdit().clear()
     QTest.keyClicks(box.lineEdit(), typed)
     assert box.currentText() == text and fps_value(text) == fps
+    lines = box.count()
+    QTest.keyClick(box.lineEdit(), Qt.Key.Key_Return)
+    assert box.count() == lines and box.currentText() == text       # Enter doesn't add it to the list
     w.deleteLater()     # not close(): closeEvent saves to the user's real settings
