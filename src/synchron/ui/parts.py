@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from PySide6.QtCore import QObject, QPoint, Qt, Signal
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QVBoxLayout
+from PySide6.QtWidgets import QFrame, QLabel, QMenu, QVBoxLayout
 
 from synchron.core.cuts import Part, join_part, move_part, mute_part, place_parts
 from synchron.i18n import tr
@@ -131,13 +131,9 @@ class PartBox(QFrame):
         self.toggle_btn, self.join_btn = Button(), Button()
         self.toggle_btn.clicked.connect(lambda: self._editor().toggle())
         self.join_btn.clicked.connect(lambda: self._editor().join())
-        row = QHBoxLayout()
-        row.addWidget(self.toggle_btn)
-        row.addWidget(self.join_btn)
         lay = QVBoxLayout(self)
-        for w in (self.title, self.note):
+        for w in (self.title, self.note, self.toggle_btn, self.join_btn):   # side by side they are wider than the panel
             lay.addWidget(w)
-        lay.addLayout(row)
         self.hide()
 
     def refresh(self) -> None:

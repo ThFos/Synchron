@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QApplication
 
+from synchron.ui.parts import PartBox
 from synchron.ui.widgets import FileCard
 
 
@@ -19,3 +20,11 @@ def test_a_name_with_nowhere_to_break_does_not_widen_the_card():
     card = FileCard("film", "video")
     card.set_name("x" * 200)
     assert card.minimumSizeHint().width() < 300
+
+
+def test_the_buttons_of_a_part_fit_in_the_panel():
+    QApplication.instance() or QApplication([])
+    box = PartBox(lambda: None, lambda: None)
+    box.toggle_btn.setText("Επαναφορά κομματιού")
+    box.join_btn.setText("Ένωση με το προηγούμενο")
+    assert box.minimumSizeHint().width() < 300
