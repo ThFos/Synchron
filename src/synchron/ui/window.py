@@ -52,7 +52,7 @@ from .timeline import TimelineFilter
 from .updates import Updates
 from synchron.i18n import IS_MAC, IS_WIN, LANGS, lang, relabel, tr
 from .widgets import (Button, ComboBox, CutRow, ElidedLabel, ExportArrow, ExportButton, FadeAway, FileCard, Section,
-                      ShiftSpin, Switch, ToolButton, hint, set_label_icon)
+                      ShiftSpin, SpeedSpin, Switch, ToolButton, hint, set_label_icon)
 
 log = logging.getLogger(__name__)
 
@@ -682,7 +682,7 @@ class MainWindow(QMainWindow):
         st = self._section("stretch", "sec.stretch", expanded=False, nested=True)
         self.str_enable = self._t(Switch(), "str.enable")
         self.str_enable.toggled.connect(lambda _: self._on_change())
-        self.str_factor = ShiftSpin()
+        self.str_factor = SpeedSpin()
         self.str_factor.setRange(0.25, 4.0)
         self.str_factor.setDecimals(5)
         self.str_factor.setSingleStep(0.0001)
