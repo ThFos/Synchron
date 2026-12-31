@@ -371,6 +371,10 @@ class ComboBox(QComboBox):
 
     The wheel over it scrolls the panel, and doesn't choose another line."""
 
+    def __init__(self) -> None:
+        super().__init__()
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)     # after the wheel, keys like C aren't typed in it
+
     def wheelEvent(self, e) -> None:  # noqa: N802
         e.ignore()
 
