@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QEvent, QSettings, QStandardPaths, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QKeySequence, QShortcut
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDoubleSpinBox, QFileDialog,
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog,
                                QFormLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QListWidget,
                                QListWidgetItem, QMainWindow, QMenu, QMessageBox, QProgressBar,
                                QScrollArea, QSpinBox, QSplitter, QStackedWidget, QToolBar,
@@ -1202,9 +1202,9 @@ class MainWindow(QMainWindow):
             pos.setToolTip(tr("cut.goto"))
             pos.setFlat(True)
             pos.clicked.connect(lambda _=False, i=i: self._choose_part(i))
-            spin = QDoubleSpinBox()
+            spin = ShiftSpin()
             spin.setRange(-600000, 600000)
-            spin.setDecimals(0)
+            spin.setDecimals(1)
             spin.setSingleStep(10)
             spin.setSuffix(" ms")
             spin.setPrefix(tr("cut.gap") + " ")

@@ -484,7 +484,13 @@ class FadeAway(QWidget):
 
 
 class ShiftSpin(QDoubleSpinBox):
-    """Spin box whose arrows (keys, buttons, wheel) step 10 times more with Shift held."""
+    """Spin box whose arrows (keys, buttons, wheel) step 10 times more with Shift held.
+
+    It takes both 1.5 and 1,5, whichever of the two the language writes."""
+
+    def validate(self, text: str, pos: int):
+        point = self.locale().decimalPoint()
+        return super().validate(text.replace(".", point).replace(",", point), pos)
 
     def stepBy(self, steps: int) -> None:  # noqa: N802
         if QApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier:
