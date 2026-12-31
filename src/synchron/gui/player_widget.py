@@ -372,7 +372,7 @@ class PreviewPlayer(QWidget):
     def _on_video_status(self, status: QMediaPlayer.MediaStatus) -> None:
         if status == QMediaPlayer.MediaStatus.EndOfMedia:       # stay at the last picture, and stop the dub too
             # first: pause() alone would go to the start. Not to the end: there is no picture if the sound is longer
-            self._video.setPosition(self._picture_ms)
+            self._video.setPosition(self._picture_ms + 1)       # at its very start the one before it shows
             self._ended = True
             self.pause()
 

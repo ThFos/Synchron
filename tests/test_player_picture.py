@@ -40,6 +40,7 @@ def test_a_picture_before_the_first_play_and_after_the_end(tmp_path, sound_s):
     assert wait(lambda: not p._playing)
     app.processEvents()
     assert wait(lambda: sink.videoFrame().isValid()) and p._audio.playbackState() != State.PlayingState
+    assert sink.videoFrame().startTime() > 950_000      # the last one (25 pictures)
     assert p._video.position() > 900
     p.play()                                            # again from the start
     assert wait(lambda: 0 < p._video.position() < 500)
