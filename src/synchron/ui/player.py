@@ -86,6 +86,7 @@ class Player(PreviewPlayer):
         root.setSpacing(10)
         self.view = PictureView()                # instead of the video widget: with the dub's picture, or for HDR
         self.view.setVisible(False)
+        self.view.video_sink.videoFrameChanged.connect(self._on_picture)
         root.insertWidget(1, self.view, 1)
         bar.setSpacing(12)
         self._playing = False
