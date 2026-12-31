@@ -2159,7 +2159,7 @@ class MainWindow(QMainWindow):
         if replaces_source(p, out):
             self._error(tr("err.export_over"))
             return
-        self.player.stop()
+        self.player.pause()                     # not stop(): that takes the picture away
         total = self.video_info.duration if self.video_info else 0.0
         w = ExportWorker(self.exporter, p, out, total)    # works on its own copy of the profile
         w.progress.connect(self._on_progress)
