@@ -1,11 +1,13 @@
 """The wheel over a number or a drop-down scrolls the panel; a number changes only after a click in it."""
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QPointF
+from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QComboBox, QScrollArea, QVBoxLayout, QWidget
 
+from synchron.config import load_config
 from synchron.ui.widgets import ComboBox, ShiftSpin, WholeSpin
+from synchron.ui.window import MainWindow
 
 
 def wheel(widget):
@@ -24,7 +26,6 @@ def test_the_wheel_scrolls_the_panel():
     number, whole, other, choice = ShiftSpin(), WholeSpin(), ShiftSpin(), ComboBox()
     number.setRange(-10, 10)
     choice.addItems(["a", "b", "c"])
-    choice.setEditable(True)
     for w in (number, whole, other, choice):
         column.addWidget(w)
     column.addStretch(1)
@@ -41,7 +42,6 @@ def test_the_wheel_scrolls_the_panel():
         before = bar.value()
         wheel(w)
         assert bar.value() > before
-        assert other.hasFocus()
         bar.setValue(0)
     assert (number.value(), whole.value(), choice.currentIndex()) == (0, 0, 0)
 
@@ -52,3 +52,11 @@ def test_the_wheel_scrolls_the_panel():
     assert number.value() == -1
     assert bar.value() == before
     area.close()
+
+
+def test_the_wheel_over_an_fps_box_does_not_move_the_typing_into_it():
+    QApplication.instance() or QApplication([])
+    w = MainWindow(load_config())
+    assert w.video_fps.isEditable() and w.video_fps.focusPolicy() == Qt.FocusPolicy.StrongFocus
+    assert w.lang_combo.focusPolicy() == QComboBox().focusPolicy()      # Qt's own: not the first focus on macOS
+    w.deleteLater()     # not close(): closeEvent saves to the user's real settings

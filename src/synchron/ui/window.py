@@ -641,6 +641,8 @@ class MainWindow(QMainWindow):
         c.setCurrentText("25")
         c.currentTextChanged.connect(lambda _: self._on_change())
         c.setMinimumWidth(90)
+        # after the wheel, keys like C aren't typed in it (after setEditable, that sets it too on macOS)
+        c.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         return c
 
     def _build_speed_section(self) -> Section:
