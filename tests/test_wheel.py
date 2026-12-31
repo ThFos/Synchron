@@ -24,6 +24,7 @@ def test_the_wheel_scrolls_the_panel():
     number, whole, other, choice = ShiftSpin(), WholeSpin(), ShiftSpin(), ComboBox()
     number.setRange(-10, 10)
     choice.addItems(["a", "b", "c"])
+    choice.setEditable(True)
     for w in (number, whole, other, choice):
         column.addWidget(w)
     column.addStretch(1)
@@ -40,6 +41,7 @@ def test_the_wheel_scrolls_the_panel():
         before = bar.value()
         wheel(w)
         assert bar.value() > before
+        assert other.hasFocus()
         bar.setValue(0)
     assert (number.value(), whole.value(), choice.currentIndex()) == (0, 0, 0)
 
