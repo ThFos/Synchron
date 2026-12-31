@@ -4,7 +4,8 @@ from __future__ import annotations
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSettings, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import (QAbstractButton, QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFrame,
-                               QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
+                               QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy, QSpinBox, QToolButton,
+                               QVBoxLayout, QWidget)
 
 from synchron.gui.anim import Transition
 
@@ -366,7 +367,12 @@ class Section(QFrame):
 
 
 class ComboBox(QComboBox):
-    """A drop-down whose list is wide enough for its longest line (Qt forgets the room of the check mark)."""
+    """A drop-down whose list is wide enough for its longest line (Qt forgets the room of the check mark).
+
+    The wheel over it scrolls the panel, and doesn't choose another line."""
+
+    def wheelEvent(self, e) -> None:  # noqa: N802
+        e.ignore()
 
     def showPopup(self) -> None:  # noqa: N802
         text = max((self.fontMetrics().horizontalAdvance(self.itemText(i)) for i in range(self.count())), default=0)
@@ -483,7 +489,25 @@ class FadeAway(QWidget):
         p.end()
 
 
-class ShiftSpin(QDoubleSpinBox):
+class _ClickFirst:
+    """A number that the wheel changes only after a click in it; else the wheel scrolls the panel."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)     # the wheel alone doesn't count as a click
+
+    def wheelEvent(self, e) -> None:  # noqa: N802
+        if self.hasFocus():
+            super().wheelEvent(e)
+        else:
+            e.ignore()
+
+
+class WholeSpin(_ClickFirst, QSpinBox):
+    pass
+
+
+class ShiftSpin(_ClickFirst, QDoubleSpinBox):
     """Spin box whose arrows (keys, buttons, wheel) step 10 times more with Shift held.
 
     It takes both 1.5 and 1,5, whichever of the two the language writes."""
