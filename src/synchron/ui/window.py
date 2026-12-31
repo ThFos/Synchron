@@ -639,6 +639,7 @@ class MainWindow(QMainWindow):
         c.setEditable(True)
         c.setValidator(QRegularExpressionValidator(r"[1-9]\d{0,2}([.,]\d{0,3})?", c))    # anything else would count as 25
         c.lineEdit().setPlaceholderText("25")                                           # and so does an empty box
+        c.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)      # Enter doesn't add what was typed to the list
         c.addItems(FPS_NAMES)
         c.setCurrentText("25")
         c.currentTextChanged.connect(lambda _: self._on_change())
