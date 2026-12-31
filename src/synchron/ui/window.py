@@ -10,7 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QSettings, QStandardPaths, Qt, QTimer
-from PySide6.QtGui import QAction, QActionGroup, QKeySequence, QShortcut
+from PySide6.QtGui import QAction, QActionGroup, QKeySequence, QRegularExpressionValidator, QShortcut
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog,
                                QFormLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QListWidget,
                                QListWidgetItem, QMainWindow, QMenu, QMessageBox, QProgressBar,
@@ -639,6 +639,8 @@ class MainWindow(QMainWindow):
     def _fps_combo(self) -> QComboBox:
         c = ComboBox()
         c.setEditable(True)
+        c.setValidator(QRegularExpressionValidator(r"[1-9]\d{0,2}([.,]\d{0,3})?", c))    # anything else would count as 25
+        c.lineEdit().setPlaceholderText("25")                                           # and so does an empty box
         c.addItems(FPS_NAMES)
         c.setCurrentText("25")
         c.currentTextChanged.connect(lambda _: self._on_change())
