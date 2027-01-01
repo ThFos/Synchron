@@ -14,7 +14,7 @@ from PySide6.QtGui import QAction, QActionGroup, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog,
                                QFormLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QListWidget,
                                QListWidgetItem, QMainWindow, QMenu, QMessageBox, QProgressBar,
-                               QScrollArea, QSpinBox, QSplitter, QStackedWidget, QToolBar,
+                               QScrollArea, QSplitter, QStackedWidget, QToolBar,
                                QVBoxLayout, QWidget)
 
 from synchron.core import codecs as ext
@@ -52,7 +52,7 @@ from .timeline import TimelineFilter
 from .updates import Updates
 from synchron.i18n import IS_MAC, IS_WIN, LANGS, lang, relabel, tr
 from .widgets import (Button, ComboBox, CutRow, ElidedLabel, ExportArrow, ExportButton, FadeAway, FileCard, Section,
-                      ShiftSpin, Switch, ToolButton, hint, set_label_icon)
+                      ShiftSpin, Switch, ToolButton, WholeSpin, hint, set_label_icon)
 
 log = logging.getLogger(__name__)
 
@@ -610,7 +610,7 @@ class MainWindow(QMainWindow):
         s.add(self.starts)
         s.add(self.lock_btn)
         pv = self._section("preview", "sec.preview", expanded=False, nested=True)
-        self.latency = QSpinBox()
+        self.latency = WholeSpin()
         self.latency.setRange(-500, 1000)
         self.latency.setSingleStep(10)
         self.latency.setSuffix(" ms")
@@ -643,6 +643,8 @@ class MainWindow(QMainWindow):
         c.setCurrentText("25")
         c.currentTextChanged.connect(lambda _: self._on_change())
         c.setMinimumWidth(90)
+        # after the wheel, keys like C aren't typed in it (after setEditable, that sets it too on macOS)
+        c.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         return c
 
     def _build_speed_section(self) -> Section:
